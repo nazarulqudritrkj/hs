@@ -1,0 +1,1476 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import '../../app/l10n/app_strings.dart';
+import '../../app/theme/light_island_theme.dart';
+import '../../core/responsive/responsive_layout.dart';
+import '../../core/state/app_ui_controller.dart';
+import '../../core/widgets/light_island_card.dart';
+import '../../core/widgets/liquid_glass_kit.dart';
+
+/// Public Landing Page for Branding Rokok HS — Provinsi Aceh, Kota Lhokseumawe.
+///
+/// Upgraded with bright Liquid Glass surfaces, ambient luminous refraction,
+/// staggered entrance animations, interactive digital telemetry preview,
+/// Heritage/History timeline (Sejarah), Vision & Mission, 21+ Age-Gated Product
+/// Catalog, Lhokseumawe District Coverage, FAQ, and Login / Register links.
+class LandingPortalPage extends StatefulWidget {
+  const LandingPortalPage({super.key, required this.controller});
+
+  final AppUiController controller;
+
+  @override
+  State<LandingPortalPage> createState() => _LandingPortalPageState();
+}
+
+class _LandingPortalPageState extends State<LandingPortalPage> {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _historyKey = GlobalKey();
+  final GlobalKey _visionKey = GlobalKey();
+  final GlobalKey _productsKey = GlobalKey();
+  final GlobalKey _faqKey = GlobalKey();
+  bool _mobileMenuOpen = false;
+  double _scrollProgress = 0.0;
+  int _previewTabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    final next = maxExtent <= 0
+        ? 0.0
+        : (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
+    if ((next - _scrollProgress).abs() > 0.015) {
+      setState(() => _scrollProgress = next);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_handleScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToSection(GlobalKey key) {
+    setState(() => _mobileMenuOpen = false);
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+    final reducedMotion = widget.controller.effectiveReducedMotion(context);
+    Scrollable.ensureVisible(
+      ctx,
+      duration: reducedMotion ? Duration.zero : const Duration(milliseconds: 460),
+      curve: Curves.easeOutCubic,
+      alignment: 0.08,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final strings = controller.strings;
+    final bp = ResponsiveLayout.of(context);
+    final isId = strings.isId;
+    final reducedMotion = controller.effectiveReducedMotion(context);
+    final animateAmbient =
+        controller.ambientAnimationsEnabled && !reducedMotion;
+
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Scaffold(
+        backgroundColor: LightIslandColors.canvas,
+        body: LiquidGlassBackground(
+          animateAmbient: animateAmbient,
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: ResponsiveLayout.pagePadding(bp).copyWith(
+                      top: bp == DeviceBreakpoint.compact ? 90 : 98,
+                      bottom: 44,
+                    ),
+                    child: CenteredConstrainedContainer(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AnimatedGlassEntrance(
+                            reducedMotion: reducedMotion,
+                            child: _buildHeroIsland(
+                              context,
+                              controller,
+                              bp,
+                              isId,
+                              animateAmbient,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          KeyedSubtree(
+                            key: _historyKey,
+                            child: AnimatedGlassEntrance(
+                              delay: const Duration(milliseconds: 90),
+                              reducedMotion: reducedMotion,
+                              child: _buildHistorySection(
+                                context,
+                                controller,
+                                isId,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          KeyedSubtree(
+                            key: _visionKey,
+                            child: AnimatedGlassEntrance(
+                              delay: const Duration(milliseconds: 140),
+                              reducedMotion: reducedMotion,
+                              child: _buildVisionMissionSection(
+                                context,
+                                controller,
+                                isId,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          KeyedSubtree(
+                            key: _productsKey,
+                            child: _buildProductsAndCoverageSection(
+                              context,
+                              controller,
+                              isId,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          KeyedSubtree(
+                            key: _faqKey,
+                            child: _buildFaqAndContactSection(
+                              context,
+                              controller,
+                              isId,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _buildFooterIsland(context, controller, isId),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: bp == DeviceBreakpoint.compact ? 10 : 14,
+                  left: bp == DeviceBreakpoint.compact ? 12 : 24,
+                  right: bp == DeviceBreakpoint.compact ? 12 : 24,
+                  child: _buildFloatingLandingIsland(
+                    context,
+                    controller,
+                    strings,
+                    bp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFloatingLandingIsland(
+    BuildContext context,
+    AppUiController controller,
+    AppStrings strings,
+    DeviceBreakpoint bp,
+  ) {
+    final isCompact = bp == DeviceBreakpoint.compact;
+    final showInlineNav =
+        bp == DeviceBreakpoint.expanded || bp == DeviceBreakpoint.wide;
+    final showMenuButton = !showInlineNav;
+    final reducedMotion = controller.effectiveReducedMotion(context);
+    final borderColor = controller.highContrastBorders
+        ? LightIslandColors.borderHighContrast
+        : LightIslandColors.glassBorder;
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1180),
+        child: AnimatedContainer(
+          duration:
+              reducedMotion ? Duration.zero : const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_mobileMenuOpen ? 26 : 999),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1E0F172A),
+                blurRadius: 30,
+                offset: Offset(0, 10),
+                spreadRadius: -6,
+              ),
+              BoxShadow(
+                color: Color(0xAAFFFFFF),
+                blurRadius: 1,
+                offset: Offset(0, -1),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(_mobileMenuOpen ? 26 : 999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius:
+                      BorderRadius.circular(_mobileMenuOpen ? 26 : 999),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xEBFFFFFF), Color(0xCCFFFFFF)],
+                  ),
+                  border: Border.all(
+                    color: borderColor,
+                    width: controller.highContrastBorders ? 1.5 : 1.15,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 12 : 18,
+                        vertical: _mobileMenuOpen ? 14 : 8,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Semantics(
+                                    header: true,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: const BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                LightIslandColors.brandCrimson,
+                                                Color(0xFF991B1B),
+                                              ],
+                                            ),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: const Text(
+                                            'HS',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Flexible(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Rokok HS',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 13.5,
+                                                  color: LightIslandColors
+                                                      .textPrimary,
+                                                ),
+                                              ),
+                                              if (showInlineNav)
+                                                const Text(
+                                                  'Aceh • Lhokseumawe',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: LightIslandColors
+                                                        .textMuted,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (showInlineNav) ...[
+                                TextButton(
+                                  onPressed: () =>
+                                      _scrollToSection(_historyKey),
+                                  child: Text(strings.historyNav),
+                                ),
+                                TextButton(
+                                  onPressed: () => _scrollToSection(_visionKey),
+                                  child: Text(strings.visionNav),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      _scrollToSection(_productsKey),
+                                  child: Text(strings.productsNav),
+                                ),
+                                TextButton(
+                                  onPressed: () => _scrollToSection(_faqKey),
+                                  child: Text(strings.faqNav),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Tooltip(
+                                message: strings.isId
+                                    ? 'Ganti Bahasa (ID/EN)'
+                                    : 'Switch Language (ID/EN)',
+                                child: OutlinedButton(
+                                  onPressed: () {
+                                    controller.setLanguage(
+                                      strings.isId
+                                          ? AppLanguage.en
+                                          : AppLanguage.id,
+                                    );
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                  child: Text(strings.isId ? 'ID' : 'EN'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (!isCompact)
+                                ..._buildDesktopAuthActions(
+                                  controller,
+                                  strings,
+                                ),
+                              if (showMenuButton) ...[
+                                if (!isCompact) const SizedBox(width: 6),
+                                IconButton(
+                                  tooltip: strings.isId
+                                      ? 'Menu Navigasi'
+                                      : 'Navigation Menu',
+                                  onPressed: () => setState(
+                                    () => _mobileMenuOpen = !_mobileMenuOpen,
+                                  ),
+                                  icon: Icon(
+                                    _mobileMenuOpen
+                                        ? Icons.close_rounded
+                                        : Icons.menu_rounded,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (showMenuButton && _mobileMenuOpen) ...[
+                            const SizedBox(height: 12),
+                            const Divider(),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ActionChip(
+                                  label: Text(strings.historyNav),
+                                  onPressed: () =>
+                                      _scrollToSection(_historyKey),
+                                ),
+                                ActionChip(
+                                  label: Text(strings.visionNav),
+                                  onPressed: () => _scrollToSection(_visionKey),
+                                ),
+                                ActionChip(
+                                  label: Text(strings.productsNav),
+                                  onPressed: () =>
+                                      _scrollToSection(_productsKey),
+                                ),
+                                ActionChip(
+                                  label: Text(strings.faqNav),
+                                  onPressed: () => _scrollToSection(_faqKey),
+                                ),
+                              ],
+                            ),
+                            if (isCompact) ...[
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: _buildDesktopAuthActions(
+                                  controller,
+                                  strings,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ],
+                      ),
+                    ),
+                    // Subtle high-tech scroll-progress glass hairline
+                    if (!_mobileMenuOpen)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 28),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: _scrollProgress,
+                            minHeight: 2.5,
+                            backgroundColor: Colors.transparent,
+                            color: LightIslandColors.techCyan.withValues(
+                              alpha: 0.65,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildDesktopAuthActions(
+    AppUiController controller,
+    AppStrings strings,
+  ) {
+    if (controller.isAuthenticated) {
+      return [
+        FilledButton.icon(
+          onPressed: () => controller.showPublicLanding(false),
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          icon: const Icon(Icons.dashboard_rounded, size: 18),
+          label: Text(strings.openWorkspace),
+        ),
+      ];
+    }
+
+    return [
+      OutlinedButton(
+        onPressed: () => controller.openAuth(AuthViewMode.login),
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        child: Text(strings.loginLabel),
+      ),
+      const SizedBox(width: 8),
+      FilledButton(
+        onPressed: () => controller.openAuth(AuthViewMode.register),
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        child: Text(strings.registerLabel),
+      ),
+    ];
+  }
+
+  Widget _buildHeroIsland(
+    BuildContext context,
+    AppUiController controller,
+    DeviceBreakpoint bp,
+    bool isId,
+    bool animateAmbient,
+  ) {
+    final isWideOrDesktop =
+        bp == DeviceBreakpoint.expanded || bp == DeviceBreakpoint.wide;
+
+    final heroNarrative = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            HighTechLivePulse(
+              animate: animateAmbient,
+              label: isId
+                  ? 'DISTRIBUSI TERPADU • KOTA LHOKSEUMAWE'
+                  : 'INTEGRATED SUPPLY CHAIN • LHOKSEUMAWE',
+            ),
+            StatusPill(
+              label: isId
+                  ? '21+ Dewasa • Cukai Resmi'
+                  : '21+ Adults • Excise Verified',
+              tone: StatusTone.warning,
+              icon: Icons.verified_user_rounded,
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(
+          isId
+              ? 'Inovasi Distribusi, Logistik & Keuangan Terintegrasi Rokok HS Aceh'
+              : 'Integrated Distribution, Logistics & Finance Innovation for Rokok HS Aceh',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          isId
+              ? 'Menghadirkan keandalan pasokan resmi, ketepatan armada lintas kecamatan, dan transparansi keuangan berstandar korporasi di Kota Lhokseumawe.'
+              : 'Delivering official supply reliability, real-time fleet precision across Lhokseumawe districts, and corporate-grade financial transparency.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: LightIslandColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            FilledButton.icon(
+              onPressed: () {
+                if (controller.isAuthenticated) {
+                  controller.showPublicLanding(false);
+                } else {
+                  controller.openAuth(AuthViewMode.login);
+                }
+              },
+              icon: const Icon(Icons.login_rounded),
+              label: Text(
+                controller.isAuthenticated
+                    ? controller.strings.openWorkspace
+                    : (isId ? 'Masuk Portal' : 'Sign In'),
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => controller.openAuth(AuthViewMode.register),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: Text(
+                isId ? 'Daftar Mitra' : 'Register Partner',
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => _scrollToSection(_historyKey),
+              icon: const Icon(Icons.history_edu_rounded),
+              label: Text(
+                isId ? 'Sejarah Kami' : 'Our History',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final telemetryPreview = _buildDigitalCommandPreview(
+      context,
+      controller,
+      isId,
+      animateAmbient,
+    );
+
+    return LightIslandCard(
+      highContrast: controller.highContrastBorders,
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isWideOrDesktop)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 6, child: heroNarrative),
+                const SizedBox(width: 24),
+                Expanded(flex: 5, child: telemetryPreview),
+              ],
+            )
+          else ...[
+            heroNarrative,
+            const SizedBox(height: 20),
+            telemetryPreview,
+          ],
+          const SizedBox(height: 22),
+          ResponsiveIslandGrid(
+            maxColumns: 4,
+            children: [
+              _MetricSubTile(
+                title: isId ? '4 Kecamatan Utama' : '4 Core Districts',
+                value: 'Lhokseumawe',
+                caption: 'Banda Sakti, Muara Dua, Muara Satu, Blang Mangat',
+                icon: Icons.map_rounded,
+              ),
+              _MetricSubTile(
+                title: isId ? 'Pelacakan Cukai' : 'Excise Tracking',
+                value: 'FEFO & Batch',
+                caption: isId
+                    ? 'Bungkus ↔ Slop ↔ Bal ↔ Karton'
+                    : 'Pack ↔ Slop ↔ Bale ↔ Carton',
+                icon: Icons.qr_code_2_rounded,
+              ),
+              _MetricSubTile(
+                title: isId ? 'Keuangan Syariah' : 'Sharia Banking',
+                value: 'BSI & Bank Aceh',
+                caption: isId
+                    ? 'Rekonsiliasi & Pembukuan Terpadu'
+                    : 'Integrated Reconciliation & Ledger',
+                icon: Icons.account_balance_rounded,
+              ),
+              _MetricSubTile(
+                title: isId ? 'Kinerja Pengiriman' : 'Delivery Performance',
+                value: '97.4% OTIF',
+                caption: isId
+                    ? 'Bukti Serah Terima Digital & GPS'
+                    : 'Digital POD & GPS Verification',
+                icon: Icons.local_shipping_rounded,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDigitalCommandPreview(
+    BuildContext context,
+    AppUiController controller,
+    bool isId,
+    bool animateAmbient,
+  ) {
+    final reducedMotion = controller.effectiveReducedMotion(context);
+    final tabs = isId
+        ? const ['Kecamatan', 'Armada', 'Auto-Jurnal']
+        : const ['Districts', 'Fleet', 'Auto-Ledger'];
+
+    return SubIslandTile(
+      backgroundColor: const Color(0xCCFFFFFF),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                isId
+                    ? 'Pratinjau Digital Live'
+                    : 'Live Digital Command Preview',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13.5,
+                  color: LightIslandColors.textPrimary,
+                ),
+              ),
+              HighTechLivePulse(
+                animate: animateAmbient,
+                color: LightIslandColors.success,
+                label: 'LIVE SYNC',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (int i = 0; i < tabs.length; i++)
+                ChoiceChip(
+                  label: Text(tabs[i]),
+                  selected: _previewTabIndex == i,
+                  onSelected: (_) => setState(() => _previewTabIndex = i),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AnimatedSwitcher(
+            duration: reducedMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            child: switch (_previewTabIndex) {
+              0 => Column(
+                key: const ValueKey('preview_districts'),
+                children: [
+                  for (final row in const [
+                    ('Banda Sakti', 0.94, '94% Target'),
+                    ('Muara Dua', 0.86, '86% Target'),
+                    ('Muara Satu', 0.78, '78% Target'),
+                    ('Blang Mangat', 0.72, '72% Target'),
+                  ]) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          row.$1,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        Text(
+                          row.$3,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            color: LightIslandColors.techCyan,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: row.$2,
+                        minHeight: 7,
+                        backgroundColor: LightIslandColors.subIslandSurface,
+                        color: LightIslandColors.techCyan,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+              1 => Column(
+                key: const ValueKey('preview_fleet'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusPill(
+                    label: isId
+                        ? 'Armada BL-8821-HS • Aktif'
+                        : 'Fleet BL-8821-HS • Active',
+                    tone: StatusTone.info,
+                    icon: Icons.local_shipping_rounded,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    isId
+                        ? 'Rute: Gudang Banda Sakti → Pasar Cunda → Muara Dua'
+                        : 'Route: Banda Sakti Hub → Cunda Market → Muara Dua',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isId
+                        ? 'Muatan: 24 Bal (Batch Cukai 2026-B1) • POD Digital & GPS siap.'
+                        : 'Cargo: 24 Bales (Excise 2026-B1) • Digital POD & GPS ready.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              _ => Column(
+                key: const ValueKey('preview_ledger'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusPill(
+                    label: isId
+                        ? 'Buku Besar Seimbang 100%'
+                        : '100% Balanced Ledger',
+                    tone: StatusTone.success,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Debet: Kas / Bank BSI   Rp 57.600.000',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kredit: Piutang Outlet  Rp 57.600.000',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      color: LightIslandColors.success,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isId
+                        ? 'Terrekonsiliasi otomatis dengan Faktur DO-LSM-2602.'
+                        : 'Auto-reconciled with Delivery Order DO-LSM-2602.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistorySection(
+    BuildContext context,
+    AppUiController controller,
+    bool isId,
+  ) {
+    final milestones = isId
+        ? const [
+            (
+              'Tahap I • Akar Warisan & Racikan Khas',
+              'Pondasi Kualitas Tembakau Nusantara',
+              'Berangkat dari dedikasi peracikan tembakau dan cengkeh pilihan berkarakter mantap, Rokok HS membangun identitas produk yang konsisten dari sisi aroma, kepadatan linting, dan standar mutu kemasan.',
+              Icons.eco_rounded,
+              StatusTone.info,
+            ),
+            (
+              'Tahap II • Penetrasi Pasar Aceh & Lhokseumawe',
+              'Ekspansi Jaringan Agen & Grosir Pesisir Timur',
+              'Memperkuat kehadiran di Kota Lhokseumawe—sebagai simpul perdagangan strategis antara Aceh Utara, Bireuen, dan Aceh Timur—melalui kemitraan toko kelontong, agen resmi, dan armada sales kanvas.',
+              Icons.store_mall_directory_rounded,
+              StatusTone.success,
+            ),
+            (
+              'Tahap III • Standarisasi Logistik & Pita Cukai',
+              'Tata Kelola Gudang FEFO & Kepatuhan BKC HT',
+              'Mengadopsi pencatatan batch pita cukai terstruktur, pemisahan stok gudang induk dengan stok mobil kanvas, serta bukti serah terima digital (POD) untuk menjamin keaslian dan ketepatan rute.',
+              Icons.local_shipping_rounded,
+              StatusTone.warning,
+            ),
+            (
+              'Tahap IV • Transformasi Ekosistem Digital (2026)',
+              'Satu Platform Distribusi, Keuangan & Logistik',
+              'Menyatukan operasional lapangan Lhokseumawe dengan pembukuan akuntansi berimbang, rekonsiliasi Bank Syariah Indonesia & Bank Aceh Syariah, serta pemantauan armada real-time.',
+              Icons.hub_rounded,
+              StatusTone.info,
+            ),
+          ]
+        : const [
+            (
+              'Phase I • Craft Heritage & Signature Blend',
+              'Foundation of Selected Tobacco Quality',
+              'Built on dedicated blending of selected tobacco and cloves, Rokok HS established a consistent identity in aroma, craftsmanship, and packaging quality.',
+              Icons.eco_rounded,
+              StatusTone.info,
+            ),
+            (
+              'Phase II • Aceh & Lhokseumawe Expansion',
+              'Strategic East-Coast Distribution Hub',
+              'Strengthened presence across Lhokseumawe—bridging North Aceh, Bireuen, and East Aceh—through authorized wholesalers, retail outlets, and canvas sales fleets.',
+              Icons.store_mall_directory_rounded,
+              StatusTone.success,
+            ),
+            (
+              'Phase III • Logistics & Excise Standardization',
+              'FEFO Warehouse & Regulatory Compliance',
+              'Adopted batch-level excise tracking, separation of main warehouse vs. van stock, and digital Proof of Delivery (POD) for route accountability.',
+              Icons.local_shipping_rounded,
+              StatusTone.warning,
+            ),
+            (
+              'Phase IV • Digital Ecosystem Transformation (2026)',
+              'Unified Distribution, Finance & Logistics',
+              'Connected Lhokseumawe field operations directly with balanced accounting, BSI & Bank Aceh Syariah reconciliation, and real-time fleet visibility.',
+              Icons.hub_rounded,
+              StatusTone.info,
+            ),
+          ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LightIslandCard(
+          highContrast: controller.highContrastBorders,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusPill(
+                label: isId ? 'Sejarah & Rekam Jejak' : 'Brand Heritage & History',
+                tone: StatusTone.info,
+                icon: Icons.history_edu_rounded,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isId
+                    ? 'Perjalanan & Evolusi Rokok HS di Provinsi Aceh'
+                    : 'Journey & Evolution of Rokok HS in Aceh Province',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                isId
+                    ? 'Dari tradisi racikan berkualitas hingga jaringan distribusi digital berbasis teknologi di Kota Lhokseumawe.'
+                    : 'From heritage craftsmanship to a technology-driven integrated distribution network in Lhokseumawe.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ResponsiveIslandGrid(
+          maxColumns: 2,
+          children: [
+            for (final m in milestones)
+              LightIslandCard(
+                highContrast: controller.highContrastBorders,
+                interactiveHover: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    StatusPill(label: m.$1, tone: m.$5, icon: m.$4),
+                    const SizedBox(height: 12),
+                    Text(m.$2, style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    Text(m.$3, style: Theme.of(context).textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVisionMissionSection(
+    BuildContext context,
+    AppUiController controller,
+    bool isId,
+  ) {
+    return ResponsiveIslandGrid(
+      maxColumns: 3,
+      children: [
+        LightIslandCard(
+          highContrast: controller.highContrastBorders,
+          interactiveHover: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const StatusPill(
+                label: 'Visi',
+                tone: StatusTone.info,
+                icon: Icons.visibility_rounded,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isId
+                    ? 'Distributor Terpercaya & Terintegrasi di Aceh'
+                    : 'Trusted Integrated Distributor in Aceh',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isId
+                    ? 'Menjadi poros distribusi dan tata kelola keuangan produk Rokok HS yang paling andal, transparan, dan adaptif di Kota Lhokseumawe serta wilayah Aceh sekitarnya.'
+                    : 'To become the most reliable, transparent, and adaptive distribution and financial governance hub for Rokok HS in Lhokseumawe and surrounding Aceh regions.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+        LightIslandCard(
+          highContrast: controller.highContrastBorders,
+          interactiveHover: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusPill(
+                label: isId ? 'Misi Operasional' : 'Operational Mission',
+                tone: StatusTone.success,
+                icon: Icons.flag_rounded,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isId
+                    ? 'Ketepatan Rute, Stok & Pembukuan'
+                    : 'Route, Inventory & Ledger Precision',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isId
+                    ? 'Menjamin ketersediaan produk resmi berpita cukai, memberdayakan agen/outlet lokal dengan syarat kemitraan yang sehat, dan menjaga akurasi arus kas real-time.'
+                    : 'Guarantee excise-compliant availability, empower local outlets with healthy credit terms, and maintain real-time cash flow accuracy.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+        LightIslandCard(
+          highContrast: controller.highContrastBorders,
+          interactiveHover: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusPill(
+                label: isId ? 'Nilai Tata Kelola' : 'Governance Values',
+                tone: StatusTone.warning,
+                icon: Icons.shield_rounded,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isId
+                    ? 'Kepatuhan, Aksesibilitas & Keamanan'
+                    : 'Compliance, Accessibility & Security',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isId
+                    ? 'Mematuhi regulasi cukai Indonesia, mendukung sistem perbankan syariah Aceh, serta menghadirkan antarmuka inklusif bagi seluruh tim kantor hingga kurir lapangan.'
+                    : 'Comply with Indonesian excise laws, support Aceh Sharia banking workflows, and deliver inclusive UX from head office to field couriers.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProductsAndCoverageSection(
+    BuildContext context,
+    AppUiController controller,
+    bool isId,
+  ) {
+    final products = const [
+      (
+        'HS Filter Bold 16',
+        'Full Flavor • 16 Batang/Bungkus',
+        '10 Slop/Bal • 4 Bal/Karton',
+        'Pita Cukai Resmi 2026',
+      ),
+      (
+        'HS Kretek Klasik 12',
+        'Sigaret Kretek Tangan • 12 Batang/Bungkus',
+        '20 Slop/Bal • 4 Bal/Karton',
+        'Pita Cukai Resmi 2026',
+      ),
+      (
+        'HS Mild Light 16',
+        'Low Tar Smooth Blend • 16 Batang/Bungkus',
+        '10 Slop/Bal • 4 Bal/Karton',
+        'Pita Cukai Resmi 2026',
+      ),
+    ];
+
+    return LightIslandCard(
+      highContrast: controller.highContrastBorders,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isId
+                        ? 'Etalase Varian Resmi & Jaringan Lhokseumawe'
+                        : 'Official Product Showcase & Lhokseumawe Network',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isId
+                        ? 'Informasi produk khusus mitra & konsumen dewasa berusia 21+ tahun.'
+                        : 'Product information restricted to business partners and adults aged 21+.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    controller.setAgeVerified(!controller.ageVerified),
+                icon: Icon(
+                  controller.ageVerified
+                      ? Icons.verified_user_rounded
+                      : Icons.lock_rounded,
+                ),
+                label: Text(
+                  controller.ageVerified
+                      ? (isId
+                          ? 'Status Usia: 21+ Terverifikasi'
+                          : 'Age Status: 21+ Verified')
+                      : (isId ? 'Buka Verifikasi 21+' : 'Verify 21+ Age'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (!controller.ageVerified)
+            SubIslandTile(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isId
+                        ? 'Konten Varian Produk Dikunci (Gerbang Usia 21+)'
+                        : 'Product Catalog Locked (21+ Age Gate)',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isId
+                        ? 'Klik tombol konfirmasi di bawah untuk menyatakan Anda berusia 21 tahun ke atas dan berwenang melihat katalog resmi Rokok HS.'
+                        : 'Confirm below that you are aged 21 or older to inspect the official Rokok HS catalog.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => controller.setAgeVerified(true),
+                    child: Text(
+                      isId ? 'Konfirmasi Usia 21+ Tahun' : 'Confirm Age 21+',
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ResponsiveIslandGrid(
+              maxColumns: 3,
+              children: [
+                for (final p in products)
+                  LightIslandCard(
+                    padding: const EdgeInsets.all(16),
+                    borderRadius: LightIslandMetrics.subIslandRadius,
+                    highContrast: controller.highContrastBorders,
+                    interactiveHover: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        StatusPill(label: p.$4, tone: StatusTone.success),
+                        const SizedBox(height: 10),
+                        Text(p.$1, style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(p.$2, style: Theme.of(context).textTheme.bodySmall),
+                        const SizedBox(height: 6),
+                        Text(
+                          p.$3,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: LightIslandColors.brandCrimson,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 16),
+          SubIslandTile(
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  isId
+                      ? 'Koridor Distribusi Aktif:'
+                      : 'Active Distribution Corridors:',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                for (final zone in const [
+                  'Kec. Banda Sakti',
+                  'Kec. Muara Dua',
+                  'Kec. Muara Satu',
+                  'Kec. Blang Mangat',
+                  'Aceh Utara • Bireuen • Aceh Timur',
+                ])
+                  Chip(label: Text(zone)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFaqAndContactSection(
+    BuildContext context,
+    AppUiController controller,
+    bool isId,
+  ) {
+    final faqs = isId
+        ? const [
+            (
+              'Bagaimana cara mendaftar sebagai Agen atau Toko Mitra di Lhokseumawe?',
+              'Klik tombol Daftar di pojok atas atau Hero section, pilih peran Mitra Agen / Grosir / Ritel, isi data usaha serta kecamatan Anda di Kota Lhokseumawe. Tim verifikasi akan mengaktifkan batas kredit dan jadwal kunjungan sales kanvas.'
+            ),
+            (
+              'Apakah sistem keuangan mendukung transaksi Bank Syariah di Aceh?',
+              'Ya. Modul Keuangan mendukung pencatatan dan rekonsiliasi rekening operasional Bank Syariah Indonesia (BSI), Bank Aceh Syariah, QRIS, serta setoran tunai sales kanvas dengan jurnal akuntansi berimbang.'
+            ),
+            (
+              'Bagaimana jika kurir atau sales berada di area sinyal lemah?',
+              'Aplikasi memiliki mode ketahanan offline untuk menyimpan draf Sales Order maupun Proof of Delivery (POD) sementara di perangkat dan menyinkronkannya otomatis saat sinyal kembali stabil.'
+            ),
+            (
+              'Bagaimana transparansi pelacakan pengiriman dan faktur bagi mitra?',
+              'Setiap pengiriman dilengkapi Surat Jalan digital, bukti serah terima (POD) dengan koordinat waktu nyata, serta riwayat faktur dan saldo kredit yang dapat dipantau langsung.'
+            ),
+          ]
+        : const [
+            (
+              'How do I register as an Authorized Agent or Outlet in Lhokseumawe?',
+              'Click Register in the top navigation bar or Hero section, choose Partner role, and provide your store name and Lhokseumawe district. Our team will activate credit limits and canvas visit schedules.'
+            ),
+            (
+              'Does the finance module support Sharia banking in Aceh?',
+              'Yes. The Finance module supports Bank Syariah Indonesia (BSI), Bank Aceh Syariah, QRIS, and canvas cash deposit reconciliation with double-entry ledger balancing.'
+            ),
+            (
+              'What happens in low-connectivity rural areas?',
+              'The system queues Sales Orders and Proof of Delivery locally and automatically synchronizes using idempotency keys once connectivity resumes.'
+            ),
+            (
+              'How is delivery and invoice transparency ensured for partners?',
+              'Every shipment includes a digital Delivery Order, real-time Proof of Delivery (POD), and transparent invoice/credit balance tracking.'
+            ),
+          ];
+
+    return ResponsiveIslandGrid(
+      maxColumns: 2,
+      children: [
+        LightIslandCard(
+          highContrast: controller.highContrastBorders,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isId
+                    ? 'Pertanyaan Umum (FAQ)'
+                    : 'Frequently Asked Questions',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 10),
+              for (final item in faqs)
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    dividerColor: Colors.transparent,
+                  ),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 12),
+                    title: Text(
+                      item.$1,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          item.$2,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        LightIslandCard(
+          highContrast: controller.highContrastBorders,
+          interactiveHover: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusPill(
+                label: isId
+                    ? 'Kantor & Gudang Distribusi'
+                    : 'Distribution Office & Warehouse',
+                tone: StatusTone.info,
+                icon: Icons.business_rounded,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Cabang Resmi Rokok HS Kota Lhokseumawe',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 10),
+              const _ContactRow(
+                icon: Icons.location_city_rounded,
+                text: 'Jl. Merdeka Timur, Kec. Banda Sakti, Kota Lhokseumawe, Provinsi Aceh 24351',
+              ),
+              const SizedBox(height: 8),
+              _ContactRow(
+                icon: Icons.schedule_rounded,
+                text: isId
+                    ? 'Operasional: Senin–Sabtu, 08:00 – 17:00 WIB (Asia/Jakarta)'
+                    : 'Hours: Mon–Sat, 08:00 – 17:00 WIB (Asia/Jakarta)',
+              ),
+              const SizedBox(height: 8),
+              const _ContactRow(
+                icon: Icons.email_rounded,
+                text: 'distribusi@rokokhs-lhokseumawe.id',
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => controller.openAuth(AuthViewMode.register),
+                    icon: const Icon(Icons.handshake_rounded),
+                    label: Text(
+                      isId ? 'Ajukan Kemitraan Sekarang' : 'Apply for Partnership',
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => controller.openAuth(AuthViewMode.login),
+                    icon: const Icon(Icons.login_rounded),
+                    label: Text(
+                      isId ? 'Masuk Portal Staf' : 'Staff Portal Login',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooterIsland(
+    BuildContext context,
+    AppUiController controller,
+    bool isId,
+  ) {
+    return LightIslandCard(
+      highContrast: controller.highContrastBorders,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 10,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            '© 2026 Rokok HS Provinsi Aceh • Kota Lhokseumawe. ${isId ? 'Seluruh hak dilindungi.' : 'All rights reserved.'}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: LightIslandColors.textSecondary,
+            ),
+          ),
+          Text(
+            isId
+                ? 'Distribusi • Logistik • Keuangan Terpadu'
+                : 'Integrated Distribution • Logistics • Finance',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: LightIslandColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricSubTile extends StatelessWidget {
+  const _MetricSubTile({
+    required this.title,
+    required this.value,
+    required this.caption,
+    required this.icon,
+  });
+
+  final String title;
+  final String value;
+  final String caption;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SubIslandTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: LightIslandColors.brandCrimson),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: LightIslandColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            caption,
+            style: const TextStyle(
+              fontSize: 12,
+              color: LightIslandColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ContactRow extends StatelessWidget {
+  const _ContactRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: LightIslandColors.brandCrimson),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+      ],
+    );
+  }
+}

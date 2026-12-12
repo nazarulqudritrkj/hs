@@ -1,0 +1,427 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sistemkeuanganhs/app/l10n/app_strings.dart';
+import 'package:sistemkeuanganhs/app/theme/light_island_theme.dart';
+import 'package:sistemkeuanganhs/core/services/supabase_service.dart';
+import 'package:sistemkeuanganhs/core/state/app_ui_controller.dart';
+import 'package:sistemkeuanganhs/core/widgets/liquid_glass_kit.dart';
+import 'package:sistemkeuanganhs/features/auth/auth_page.dart';
+import 'package:sistemkeuanganhs/features/landing/landing_portal_page.dart';
+import 'package:sistemkeuanganhs/main.dart';
+
+SupabaseService _buildMockSupabaseService({bool failAuth = false}) {
+  final mockClient = MockClient((request) async {
+    final path = request.url.path;
+    if (path.endsWith('/auth/v1/token')) {
+      if (failAuth) {
+        return http.Response(
+          jsonEncode({'error_description': 'Invalid login credentials'}),
+          400,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'access_token': 'mock-jwt-token',
+          'user': {
+            'id': 'user-uuid-001',
+            'email': 'gudang@rokokhs-aceh.id',
+            'user_metadata': {
+              'full_name': 'Bang Rasyid',
+              'role_title': 'Admin Gudang',
+              'district': 'Muara Satu',
+              'business_name': 'Gudang Induk Lhokseumawe',
+            },
+          },
+        }),
+        200,
+      );
+    }
+    if (path.endsWith('/auth/v1/signup')) {
+      return http.Response(
+        jsonEncode({
+          'access_token': 'mock-signup-jwt',
+          'user': {
+            'id': 'user-uuid-002',
+            'email': 'meutia@pase.id',
+          },
+        }),
+        200,
+      );
+    }
+    if (path.endsWith('/rest/v1/profiles')) {
+      return http.Response(
+        jsonEncode([
+          {
+            'id': 'user-uuid-001',
+            'full_name': 'Bang Rasyid',
+            'role_title': 'Admin Gudang',
+            'district': 'Muara Satu',
+            'business_name': 'Gudang Induk Lhokseumawe',
+          },
+        ]),
+        200,
+      );
+    }
+    if (path.endsWith('/rest/v1/delivery_orders')) {
+      return http.Response(
+        jsonEncode([
+          {
+            'code': 'DO-SUPA-9901',
+            'outlet_name': 'UD Pase Raya Live',
+            'district': 'Banda Sakti',
+            'qty_packs': 2000,
+            'amount_idr': 48000000,
+            'status_code': 'delivered_posted',
+            'status_label': 'Terkirim & Terjurnal',
+          },
+        ]),
+        200,
+      );
+    }
+    return http.Response('{}', 404);
+  });
+
+  return SupabaseService(client: mockClient);
+}
+
+void main() {
+  Future<void> pumpAtSize(
+    WidgetTester tester,
+    Size size, {
+    AppUiController? controller,
+    bool settle = true,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(SistemKeuanganHsApp(controller: controller));
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+  }
+
+  testWidgets('Enforces Strict Light Island theme (no dark mode)', (
+    tester,
+  ) async {
+    final controller = AppUiController(ambientAnimationsEnabled: false);
+    addTearDown(controller.dispose);
+
+    await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.themeMode, ThemeMode.light);
+    expect(materialApp.darkTheme, isNull);
+    expect(materialApp.theme?.brightness, Brightness.light);
+    expect(
+      materialApp.theme?.scaffoldBackgroundColor,
+      LightIslandColors.canvas,
+    );
+  });
+
+  testWidgets(
+    'Liquid Glass ambient animations and live telemetry tabs work smoothly',
+    (tester) async {
+      final controller = AppUiController(ambientAnimationsEnabled: true);
+      addTearDown(controller.dispose);
+
+      await pumpAtSize(
+        tester,
+        const Size(1280, 800),
+        controller: controller,
+        settle: false,
+      );
+
+      expect(find.byType(LiquidGlassBackground), findsOneWidget);
+      expect(find.byType(HighTechLivePulse), findsWidgets);
+
+      await tester.tap(find.text('Armada'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Armada BL-8821-HS • Aktif'), findsOneWidget);
+
+      await tester.tap(find.text('Auto-Jurnal'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Buku Besar Seimbang 100%'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Landing Page shows History, Vision, Products, FAQ across all screen sizes',
+    (tester) async {
+      final controller = AppUiController(ambientAnimationsEnabled: false);
+      addTearDown(controller.dispose);
+
+      for (final size in const [
+        Size(390, 844),
+        Size(768, 1024),
+        Size(1280, 800),
+        Size(1600, 900),
+      ]) {
+        await pumpAtSize(tester, size, controller: controller);
+        expect(find.byType(LandingPortalPage), findsOneWidget);
+        expect(
+          find.text('Perjalanan & Evolusi Rokok HS di Provinsi Aceh'),
+          findsOneWidget,
+        );
+        expect(find.text('Pertanyaan Umum (FAQ)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Supabase Login, Delivery Orders sync, Logout, and Registration work end-to-end',
+    (tester) async {
+      final controller = AppUiController(
+        ambientAnimationsEnabled: false,
+        supabaseService: _buildMockSupabaseService(),
+      );
+      addTearDown(controller.dispose);
+
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+
+      // Open Login from Landing Page
+      await tester.tap(find.text('Masuk').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(AuthPage), findsOneWidget);
+
+      // Select Admin Gudang dummy preset and sign in via SupabaseService
+      await tester.tap(find.text('Admin Gudang'));
+      await tester.pumpAndSettle();
+
+      final loginSubmit = find.text('Masuk ke Workspace HS');
+      await tester.ensureVisible(loginSubmit);
+      await tester.pumpAndSettle();
+      await tester.tap(loginSubmit);
+      await tester.pumpAndSettle();
+
+      expect(controller.isAuthenticated, isTrue);
+      expect(controller.currentUser?.isSupabaseLive, isTrue);
+      expect(controller.currentUser?.fullName, 'Bang Rasyid');
+      expect(controller.supabaseDataSynced, isTrue);
+      expect(find.text('DO-SUPA-9901'), findsOneWidget);
+      expect(find.text('UD Pase Raya Live'), findsOneWidget);
+
+      // Drain Dynamic Island feedback toast timer
+      await tester.pump(const Duration(seconds: 4));
+
+      // Logout back to Landing Page
+      final logoutBtn = find.text('Keluar');
+      await tester.ensureVisible(logoutBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(logoutBtn);
+      await tester.pumpAndSettle();
+
+      expect(controller.isAuthenticated, isFalse);
+      expect(find.byType(LandingPortalPage), findsOneWidget);
+
+      // Open Registration from Landing Page
+      await tester.tap(find.text('Daftar').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Registrasi Akun & Kemitraan Baru'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Lengkap Penanggung Jawab'),
+        'Cut Meutia',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Toko / Usaha / Unit'),
+        'UD Samudera Pase',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Alamat Email Aktif'),
+        'meutia@pase.id',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nomor WhatsApp / HP'),
+        '081265001122',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Buat Kata Sandi'),
+        'AcehMaju2026',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Konfirmasi Kata Sandi'),
+        'AcehMaju2026',
+      );
+
+      final termsCheckbox = find.byType(Checkbox);
+      await tester.ensureVisible(termsCheckbox);
+      await tester.pumpAndSettle();
+      await tester.tap(termsCheckbox);
+      await tester.pumpAndSettle();
+
+      final submitReg = find.text('Selesaikan Registrasi');
+      await tester.ensureVisible(submitReg);
+      await tester.pumpAndSettle();
+      await tester.tap(submitReg);
+      await tester.pumpAndSettle();
+
+      expect(controller.isAuthenticated, isTrue);
+      expect(controller.currentUser?.fullName, 'Cut Meutia');
+      expect(controller.currentUser?.businessName, 'UD Samudera Pase');
+
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets(
+    'Shows clear error and local preview fallback when Supabase auth fails',
+    (tester) async {
+      final controller = AppUiController(
+        ambientAnimationsEnabled: false,
+        supabaseService: _buildMockSupabaseService(failAuth: true),
+      );
+      addTearDown(controller.dispose);
+
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+
+      await tester.tap(find.text('Masuk').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Owner / Direktur'));
+      await tester.pumpAndSettle();
+
+      final loginSubmit = find.text('Masuk ke Workspace HS');
+      await tester.ensureVisible(loginSubmit);
+      await tester.pumpAndSettle();
+      await tester.tap(loginSubmit);
+      await tester.pumpAndSettle();
+
+      expect(controller.isAuthenticated, isFalse);
+      expect(find.text('Invalid login credentials'), findsOneWidget);
+
+      // Use fallback preview button
+      final fallbackBtn = find.text('Lanjutkan dengan Mode Preview Lokal');
+      await tester.ensureVisible(fallbackBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(fallbackBtn);
+      await tester.pumpAndSettle();
+
+      expect(controller.isAuthenticated, isTrue);
+      expect(controller.currentUser?.isSupabaseLive, isFalse);
+
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets(
+    'Authenticated ERP responsive across Mobile, Tablet, Desktop, and Wide',
+    (tester) async {
+      final controller = AppUiController(
+        initialAuthenticated: true,
+        ambientAnimationsEnabled: false,
+      );
+      addTearDown(controller.dispose);
+
+      await pumpAtSize(tester, const Size(390, 844), controller: controller);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byType(Table), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await pumpAtSize(tester, const Size(768, 1024), controller: controller);
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(Table), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await pumpAtSize(tester, const Size(1600, 900), controller: controller);
+      expect(find.byType(Table), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Dynamic Island expands with Ctrl+K and shows feedback toast', (
+    tester,
+  ) async {
+    final controller = AppUiController(
+      initialAuthenticated: true,
+      ambientAnimationsEnabled: false,
+    );
+    addTearDown(controller.dispose);
+
+    await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+    expect(controller.islandMode, DynamicIslandMode.liveActivity);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+
+    expect(controller.islandMode, DynamicIslandMode.expandedCommand);
+    expect(find.text('Navigasi & Aksi Cepat'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(controller.islandMode, DynamicIslandMode.liveActivity);
+
+    final testButton = find.text('Terbitkan Surat Jalan');
+    await tester.ensureVisible(testButton);
+    await tester.pumpAndSettle();
+    await tester.tap(testButton);
+    await tester.pump();
+    expect(controller.islandMode, DynamicIslandMode.feedbackToast);
+    expect(
+      find.text('Surat Jalan baru diterbitkan dan diteruskan ke armada'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 4));
+    expect(controller.islandMode, DynamicIslandMode.liveActivity);
+  });
+
+  testWidgets(
+    'Supports high text scaling (150%), unit conversion, i18n, and WCAG guidelines',
+    (tester) async {
+      final controller = AppUiController(
+        initialAuthenticated: true,
+        ambientAnimationsEnabled: false,
+      );
+      addTearDown(controller.dispose);
+
+      controller.selectModule(AppModule.settings);
+      controller.setTextScaleFactor(1.5);
+      await pumpAtSize(tester, const Size(390, 844), controller: controller);
+      expect(tester.takeException(), isNull);
+
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+      controller.setLanguage(AppLanguage.en);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('System & Operational Preferences'),
+        findsOneWidget,
+      );
+
+      controller.selectModule(AppModule.dashboard);
+      controller.setPreferredUnit(PackagingUnit.bal);
+      await tester.pumpAndSettle();
+      expect(controller.preferredUnit, PackagingUnit.bal);
+
+      await tester.pump(const Duration(seconds: 4));
+
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    },
+  );
+}
