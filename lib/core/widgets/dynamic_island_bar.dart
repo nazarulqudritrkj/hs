@@ -174,9 +174,13 @@ class _DynamicIslandBarState extends State<DynamicIslandBar> {
             borderRadius: BorderRadius.circular(999),
             onTap: controller.toggleCommandDrawer,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(
+                minWidth: LightIslandMetrics.minTouchTarget,
+                minHeight: LightIslandMetrics.minTouchTarget,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
                     width: 34,
@@ -232,42 +236,55 @@ class _DynamicIslandBarState extends State<DynamicIslandBar> {
           child: _buildCenterStateWidget(controller, strings, mode),
         ),
         const SizedBox(width: 8),
-        // Action / Command Trigger (>= 48dp touch target)
-        Tooltip(
-          message: strings.quickCommandHint,
-          child: FilledButton.tonalIcon(
+        // Action / Command Trigger (>= 48dp touch target + WCAG semantic label)
+        if (isCompactScreen)
+          IconButton.filledTonal(
+            tooltip: strings.quickCommandHint,
             onPressed: controller.toggleCommandDrawer,
-            style: FilledButton.styleFrom(
+            style: IconButton.styleFrom(
               backgroundColor: LightIslandColors.subIslandSurface,
-              foregroundColor: LightIslandColors.textPrimary,
+              foregroundColor: LightIslandColors.brandCrimson,
               minimumSize: const Size(48, 48),
-              padding: EdgeInsets.symmetric(
-                horizontal: isCompactScreen ? 12 : 14,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
-              ),
             ),
             icon: Icon(
               mode == DynamicIslandMode.expandedCommand
                   ? Icons.close_rounded
                   : Icons.bolt_rounded,
-              size: 18,
-              color: LightIslandColors.brandCrimson,
+              size: 20,
             ),
-            label: isCompactScreen
-                ? const SizedBox.shrink()
-                : Text(
-                    mode == DynamicIslandMode.expandedCommand
-                        ? (strings.isId ? 'Tutup' : 'Close')
-                        : 'Ctrl+K',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
-                  ),
+          )
+        else
+          Tooltip(
+            message: strings.quickCommandHint,
+            child: FilledButton.tonalIcon(
+              onPressed: controller.toggleCommandDrawer,
+              style: FilledButton.styleFrom(
+                backgroundColor: LightIslandColors.subIslandSurface,
+                foregroundColor: LightIslandColors.textPrimary,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              icon: Icon(
+                mode == DynamicIslandMode.expandedCommand
+                    ? Icons.close_rounded
+                    : Icons.bolt_rounded,
+                size: 18,
+                color: LightIslandColors.brandCrimson,
+              ),
+              label: Text(
+                mode == DynamicIslandMode.expandedCommand
+                    ? (strings.isId ? 'Tutup' : 'Close')
+                    : 'Ctrl+K',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }

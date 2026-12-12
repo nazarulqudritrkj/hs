@@ -330,16 +330,17 @@ Sebelum sistem dinyatakan siap produksi, setiap rilis wajib lolos *Quality Gate*
 | :--- | :--- | :--- |
 | **Fase 1 & Fase 2** (Desain & Arsitektur UI/UX) | **Selesai** | Sistem tema terang terkunci, arsitektur responsif 4 *breakpoint* (Mobile, Tablet, Desktop, Wide), navigasi keyboard, dukungan pembaca layar, serta penskalaan teks hingga 150%–200%. |
 | **Fase 3** (Portal Publik, Auth & Integrasi Supabase) | **Selesai** | *Landing Page* korporasi (Sejarah, Visi/Misi, Katalog 21+, FAQ, Pratinjau Telemetri), halaman Login & Registrasi terhubung ke Supabase Auth (`/auth/v1/`) dan PostgREST (`/rest/v1/`), skema PostgreSQL + RLS (`001_rokok_hs_schema_and_seed.sql`), serta skrip provisi 6 akun dummy. |
-| **Fase 4** (Modul Logistik, Gudang WMS & Armada) | **Tahap Selanjutnya** | Implementasi penuh CRUD gudang, pelacakan batch pita cukai FEFO, Surat Jalan digital, unggah foto POD ke Supabase Storage, dan pembaruan *real-time*. |
-| **Fase 5 – Fase 8** | **Terjadwal** | Integrasi penuh Sales Order & Auto-Jurnal Keuangan (`journal_entries`/`journal_lines`), QA & Audit Keamanan OWASP, UAT lapangan Kota Lhokseumawe, dan rilis produksi. |
+| **Fase 4** (Modul Logistik, Gudang WMS & Armada) | **Selesai** | Implementasi penuh manajemen gudang multi-lokasi (`WH-LSM-MAIN`, `VAN-BL8821`, `WH-LSM-RET`), penerimaan & mutasi batch pita cukai **FEFO** (`inventory_batches`), penerbitan Surat Jalan (`delivery_orders`), verifikasi **Proof of Delivery (POD)** digital beserta GPS, serta pencatatan biaya operasional armada (`fleet_expenses` & migrasi `002_fase4_logistics_wms_pod.sql`). |
+| **Fase 5** (Distribusi & Integrasi Auto-Jurnal Keuangan) | **Tahap Selanjutnya** | Implementasi *Sales Order* (SO), kontrol batas kredit outlet otomatis, retur barang, mesin **Auto-Jurnal** berimbang (`journal_entries` & `journal_lines`), *Aging AR*, serta rekonsiliasi bank BSI & Bank Aceh Syariah. |
+| **Fase 6 – Fase 8** | **Terjadwal** | Pengujian standar internasional (ISO/IEC/IEEE 29119) & audit keamanan OWASP ASVS, migrasi saldo awal + UAT lapangan Kota Lhokseumawe, dan rilis produksi. |
 
 ### 11.2 Selesai Tahap Ini Akan Melanjutkan ke Fase Mana?
 
-Setelah integrasi database Supabase dan akun dummy pada **Fase 3** selesai, pengembangan **langsung melanjutkan ke Fase 4 (Minggu 7–9 | Sprint 4–5): Implementasi Penuh Modul Logistik, Manajemen Gudang (WMS) & Pelacakan Pita Cukai Real-Time**, dengan fokus pekerjaan:
-1. **CRUD Inventori & Batch Cukai (`inventory_batches`):** Penerimaan stok dari pabrik, konversi otomatis (`Bungkus ↔ Slop ↔ Bal ↔ Karton`), dan alokasi keluar **FEFO/FIFO** dari Gudang Induk Lhokseumawe ke stok mobil kanvas (`warehouses`).
-2. **Alur Surat Jalan & Proof of Delivery (`delivery_orders` + Supabase Storage):** Pembuatan DO berbasis database, penugasan driver & pelat armada, serta unggah foto bukti serah terima + tanda tangan digital ke *bucket* Storage terproteksi RLS.
-3. **Pembaruan Real-Time (`Supabase Realtime`):** Menghubungkan perubahan status pengiriman armada dan peringatan stok minimum langsung ke bilah notifikasi atas aplikasi.
-4. **Persiapan Transisi ke Fase 5:** Setiap DO berstatus selesai otomatis memicu pencatatan jurnal penjualan, piutang, dan HPP pada tabel `journal_entries` & `journal_lines`.
+Setelah **Fase 4 (Modul Logistik, Gudang WMS, FEFO, Surat Jalan & POD)** selesai, pengembangan **langsung melanjutkan ke Fase 5 (Minggu 10–12 | Sprint 5–6): Modul Distribusi & Integrasi Auto-Jurnal Keuangan (PSAK/IFRS)**, dengan fokus pekerjaan:
+1. **Sales Order & Kontrol Batas Kredit (`sales_orders` & `outlets`):** Validasi otomatis *credit limit* dan faktur tertunggak sebelum SO disetujui menuju proses *picking* gudang.
+2. **Mesin Auto-Jurnal Berimbang (`journal_entries` & `journal_lines`):** Menghubungkan setiap Surat Jalan berstatus POD terverifikasi langsung menjadi jurnal `Debet Piutang Usaha` & `HPP` / `Kredit Penjualan` & `Persediaan`, serta setoran ke `Kas / Bank BSI / Bank Aceh Syariah`.
+3. **Manajemen Piutang (*Aging AR*) & Retur Barang:** Jadwal umur piutang (0–7, 8–14, 15–30, >30 hari), nota kredit retur rusak pita cukai, dan laporan Neraca, Laba Rugi, serta Arus Kas.
+4. **Persiapan Transisi ke Fase 6:** Pengujian integrasi menyeluruh, audit keamanan OWASP Top 10, dan uji beban sebelum UAT lapangan di Kota Lhokseumawe.
 
 ### 11.3 Konfigurasi Endpoint & Kebijakan Keamanan Kunci Supabase
 

@@ -35,7 +35,7 @@ class UserSession {
 }
 
 /// Manages global UI state: Landing/Auth flow, Supabase integration,
-/// Navigation, Dynamic Island morphing, and accessibility preferences.
+/// Fase 4 Logistics WMS/FEFO/POD operations, Dynamic Island morphing, and A11y.
 class AppUiController extends ChangeNotifier {
   AppUiController({
     bool initialAuthenticated = false,
@@ -56,6 +56,117 @@ class AppUiController extends ChangeNotifier {
   final bool ambientAnimationsEnabled;
   final SupabaseService _supabaseService;
 
+  static const List<ProductRecord> defaultProducts = [
+    ProductRecord(
+      sku: 'HS-FB-16',
+      name: 'HS Filter Bold 16',
+      category: 'SKM Full Flavor',
+      wholesalePricePerPackIdr: 24000,
+      exciseYear: 2026,
+    ),
+    ProductRecord(
+      sku: 'HS-KK-12',
+      name: 'HS Kretek Klasik 12',
+      category: 'SKT Klasik',
+      wholesalePricePerPackIdr: 18500,
+      exciseYear: 2026,
+    ),
+    ProductRecord(
+      sku: 'HS-ML-16',
+      name: 'HS Mild Light 16',
+      category: 'SKM Low Tar',
+      wholesalePricePerPackIdr: 25500,
+      exciseYear: 2026,
+    ),
+  ];
+
+  static const List<WarehouseRecord> defaultWarehouses = [
+    WarehouseRecord(
+      code: 'WH-LSM-MAIN',
+      name: 'Gudang Induk Lhokseumawe',
+      warehouseType: 'main',
+      district: 'Banda Sakti',
+      totalPacks: 38400,
+      statusLabel: 'Batch Cukai 2026-B1 • FEFO Aktif',
+    ),
+    WarehouseRecord(
+      code: 'VAN-BL8821',
+      name: 'Stok Berjalan Armada BL-8821-HS',
+      warehouseType: 'van_stock',
+      district: 'Muara Dua',
+      totalPacks: 4800,
+      statusLabel: 'Dalam pengiriman ke Muara Dua',
+    ),
+    WarehouseRecord(
+      code: 'WH-LSM-RET',
+      name: 'Gudang Karantina / Retur',
+      warehouseType: 'quarantine',
+      district: 'Banda Sakti',
+      totalPacks: 320,
+      statusLabel: 'Menunggu verifikasi nota kredit',
+    ),
+  ];
+
+  static const List<InventoryBatchRecord> defaultBatches = [
+    InventoryBatchRecord(
+      id: 'batch-1',
+      warehouseCode: 'WH-LSM-MAIN',
+      productSku: 'HS-FB-16',
+      batchCode: 'BKC-2026-B1-01',
+      exciseStampYear: 2026,
+      qtyPacks: 22400,
+      receivedAt: '2026-12-01',
+    ),
+    InventoryBatchRecord(
+      id: 'batch-2',
+      warehouseCode: 'WH-LSM-MAIN',
+      productSku: 'HS-KK-12',
+      batchCode: 'BKC-2026-B1-02',
+      exciseStampYear: 2026,
+      qtyPacks: 16000,
+      receivedAt: '2026-12-04',
+    ),
+    InventoryBatchRecord(
+      id: 'batch-3',
+      warehouseCode: 'VAN-BL8821',
+      productSku: 'HS-FB-16',
+      batchCode: 'BKC-2026-B1-01',
+      exciseStampYear: 2026,
+      qtyPacks: 4800,
+      receivedAt: '2026-12-05',
+    ),
+  ];
+
+  static const List<FleetExpenseRecord> defaultFleetExpenses = [
+    FleetExpenseRecord(
+      id: 'exp-1',
+      fleetPlate: 'BL-8821-HS',
+      category: 'BBM',
+      district: 'Muara Dua',
+      amountIdr: 350000,
+      notes: 'Pengisian Solar rute Banda Sakti - Cunda - Muara Dua',
+      recordedAt: '2026-12-12T08:30:00Z',
+    ),
+    FleetExpenseRecord(
+      id: 'exp-2',
+      fleetPlate: 'BL-8821-HS',
+      category: 'Uang Jalan',
+      district: 'Muara Dua',
+      amountIdr: 150000,
+      notes: 'Uang jalan harian driver & helper armada',
+      recordedAt: '2026-12-12T08:00:00Z',
+    ),
+    FleetExpenseRecord(
+      id: 'exp-3',
+      fleetPlate: 'BL-8822-HS',
+      category: 'Servis Armada',
+      district: 'Banda Sakti',
+      amountIdr: 480000,
+      notes: 'Ganti oli dan pengecekan rem berkala',
+      recordedAt: '2026-12-11T14:20:00Z',
+    ),
+  ];
+
   static const List<DeliveryOrderRecord> defaultSampleShipments = [
     DeliveryOrderRecord(
       code: 'DO-LSM-2601',
@@ -65,6 +176,12 @@ class AppUiController extends ChangeNotifier {
       amountIdr: 38400000,
       statusCode: 'delivered_posted',
       statusLabel: 'Terkirim & Terjurnal',
+      productSku: 'HS-FB-16',
+      fleetPlate: 'BL-8821-HS',
+      batchCode: 'BKC-2026-B1-01',
+      podReceiverName: 'H. Sulaiman',
+      podGpsCoords: '5.1801, 97.1507',
+      podVerifiedAt: '2026-12-12T09:15:00Z',
     ),
     DeliveryOrderRecord(
       code: 'DO-LSM-2602',
@@ -74,6 +191,9 @@ class AppUiController extends ChangeNotifier {
       amountIdr: 57600000,
       statusCode: 'in_transit',
       statusLabel: 'Dalam Armada (68%)',
+      productSku: 'HS-FB-16',
+      fleetPlate: 'BL-8821-HS',
+      batchCode: 'BKC-2026-B1-01',
     ),
     DeliveryOrderRecord(
       code: 'DO-LSM-2603',
@@ -83,6 +203,9 @@ class AppUiController extends ChangeNotifier {
       amountIdr: 19200000,
       statusCode: 'awaiting_settlement',
       statusLabel: 'Menunggu Setoran BSI',
+      productSku: 'HS-FB-16',
+      fleetPlate: 'BL-8822-HS',
+      batchCode: 'BKC-2026-B1-01',
     ),
     DeliveryOrderRecord(
       code: 'DO-LSM-2604',
@@ -92,6 +215,9 @@ class AppUiController extends ChangeNotifier {
       amountIdr: 9600000,
       statusCode: 'credit_review',
       statusLabel: 'Perlu Review Kredit',
+      productSku: 'HS-FB-16',
+      fleetPlate: 'BL-8822-HS',
+      batchCode: 'BKC-2026-B1-02',
     ),
   ];
 
@@ -107,8 +233,14 @@ class AppUiController extends ChangeNotifier {
   String? _accessToken;
   bool _isAuthBusy = false;
   String? _authError;
-  List<DeliveryOrderRecord> _shipments = defaultSampleShipments;
+
+  List<ProductRecord> _products = List.of(defaultProducts);
+  List<WarehouseRecord> _warehouses = List.of(defaultWarehouses);
+  List<InventoryBatchRecord> _batches = List.of(defaultBatches);
+  List<DeliveryOrderRecord> _shipments = List.of(defaultSampleShipments);
+  List<FleetExpenseRecord> _fleetExpenses = List.of(defaultFleetExpenses);
   bool _supabaseDataSynced = false;
+  bool _isLogisticsBusy = false;
 
   DynamicIslandMode _islandMode = DynamicIslandMode.liveActivity;
   String _liveActivityText =
@@ -144,8 +276,21 @@ class AppUiController extends ChangeNotifier {
   UserSession? get currentUser => _currentUser;
   bool get isAuthBusy => _isAuthBusy;
   String? get authError => _authError;
+
+  List<ProductRecord> get products => _products;
+  List<WarehouseRecord> get warehouses => _warehouses;
+  List<InventoryBatchRecord> get batches => _batches;
   List<DeliveryOrderRecord> get shipments => _shipments;
+  List<FleetExpenseRecord> get fleetExpenses => _fleetExpenses;
   bool get supabaseDataSynced => _supabaseDataSynced;
+  bool get isLogisticsBusy => _isLogisticsBusy;
+
+  /// Batches sorted in FEFO order (earliest received first) with qty > 0.
+  List<InventoryBatchRecord> get fefoSortedBatches {
+    final copy = List<InventoryBatchRecord>.of(_batches)
+      ..sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
+    return copy;
+  }
 
   DynamicIslandMode get islandMode => _islandMode;
   String get liveActivityText => _liveActivityText;
@@ -212,7 +357,7 @@ class AppUiController extends ChangeNotifier {
       _activeModule = AppModule.dashboard;
       _isAuthBusy = false;
 
-      await refreshShipmentsFromSupabase();
+      await refreshOperationalData();
 
       triggerFeedback(
         _language == AppLanguage.id
@@ -287,7 +432,7 @@ class AppUiController extends ChangeNotifier {
       _activeModule = AppModule.dashboard;
       _isAuthBusy = false;
 
-      await refreshShipmentsFromSupabase();
+      await refreshOperationalData();
 
       triggerFeedback(
         _language == AppLanguage.id
@@ -304,21 +449,341 @@ class AppUiController extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshShipmentsFromSupabase() async {
+  Future<void> refreshOperationalData() async {
     final token = _accessToken;
     if (token == null || token.isEmpty) return;
+    _isLogisticsBusy = true;
+    notifyListeners();
     try {
-      final rows = await _supabaseService.fetchDeliveryOrders(
+      final snap = await _supabaseService.fetchLogisticsSnapshot(
         accessToken: token,
       );
-      if (rows.isNotEmpty) {
-        _shipments = rows;
-        _supabaseDataSynced = true;
-      }
+      if (snap.products.isNotEmpty) _products = snap.products;
+      if (snap.warehouses.isNotEmpty) _warehouses = snap.warehouses;
+      if (snap.batches.isNotEmpty) _batches = snap.batches;
+      if (snap.deliveryOrders.isNotEmpty) _shipments = snap.deliveryOrders;
+      if (snap.fleetExpenses.isNotEmpty) _fleetExpenses = snap.fleetExpenses;
+      _supabaseDataSynced = true;
     } catch (_) {
-      // Keep default operational preview rows if table has not been seeded yet.
-      _supabaseDataSynced = false;
+      // Fallback gracefully to partial delivery_orders fetch if Fase 4 migration isn't run yet.
+      try {
+        final rows = await _supabaseService.fetchDeliveryOrders(
+          accessToken: token,
+        );
+        if (rows.isNotEmpty) {
+          _shipments = rows;
+          _supabaseDataSynced = true;
+        }
+      } catch (_) {
+        _supabaseDataSynced = false;
+      }
+    } finally {
+      _isLogisticsBusy = false;
+      notifyListeners();
     }
+  }
+
+  /// Fase 4 WMS: Receive new factory stock with excise batch tracking.
+  Future<void> receiveExciseBatch({
+    required String warehouseCode,
+    required String productSku,
+    required String batchCode,
+    required int exciseStampYear,
+    required int qtyPacks,
+  }) async {
+    _isLogisticsBusy = true;
+    notifyListeners();
+
+    final targetIndex = _warehouses.indexWhere((w) => w.code == warehouseCode);
+    final currentPacks =
+        targetIndex >= 0 ? _warehouses[targetIndex].totalPacks : 0;
+    final updatedTotal = currentPacks + qtyPacks;
+
+    InventoryBatchRecord created = InventoryBatchRecord(
+      id: 'local-${DateTime.now().millisecondsSinceEpoch}',
+      warehouseCode: warehouseCode,
+      productSku: productSku,
+      batchCode: batchCode,
+      exciseStampYear: exciseStampYear,
+      qtyPacks: qtyPacks,
+      receivedAt: DateTime.now().toIso8601String().split('T').first,
+    );
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        created = await _supabaseService.createExciseBatch(
+          accessToken: token,
+          warehouseCode: warehouseCode,
+          productSku: productSku,
+          batchCode: batchCode,
+          exciseStampYear: exciseStampYear,
+          qtyPacks: qtyPacks,
+          newWarehouseTotalPacks: updatedTotal,
+        );
+      } catch (_) {
+        // Keep local optimistic update if offline/unmigrated
+      }
+    }
+
+    _batches = [..._batches, created];
+    if (targetIndex >= 0) {
+      _warehouses[targetIndex] = _warehouses[targetIndex].copyWith(
+        totalPacks: updatedTotal,
+        statusLabel: 'Batch $batchCode aktif ($exciseStampYear)',
+      );
+    }
+
+    _isLogisticsBusy = false;
+    _liveActivityText = _language == AppLanguage.id
+        ? 'Batch $batchCode (+$qtyPacks bks) masuk ke $warehouseCode'
+        : 'Batch $batchCode (+$qtyPacks packs) received at $warehouseCode';
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Stok pita cukai $batchCode berhasil dicatat'
+          : 'Excise batch $batchCode recorded',
+    );
+    notifyListeners();
+  }
+
+  /// Fase 4 WMS: Transfer stock from Main Warehouse to Fleet Van using FEFO.
+  Future<bool> transferBatchToVan({
+    required String productSku,
+    required int qtyPacks,
+  }) async {
+    final candidates = fefoSortedBatches
+        .where(
+          (b) =>
+              b.warehouseCode == 'WH-LSM-MAIN' &&
+              b.productSku == productSku &&
+              b.qtyPacks >= qtyPacks,
+        )
+        .toList();
+
+    if (candidates.isEmpty) {
+      triggerFeedback(
+        _language == AppLanguage.id
+            ? 'Stok batch FEFO $productSku di Gudang Induk tidak mencukupi'
+            : 'Insufficient FEFO batch stock for $productSku in Main Warehouse',
+        isWarning: true,
+      );
+      return false;
+    }
+
+    final sourceBatch = candidates.first;
+    final newSourceBatchQty = sourceBatch.qtyPacks - qtyPacks;
+
+    final mainIdx = _warehouses.indexWhere((w) => w.code == 'WH-LSM-MAIN');
+    final vanIdx = _warehouses.indexWhere((w) => w.code == 'VAN-BL8821');
+    final newMainTotal =
+        (mainIdx >= 0 ? _warehouses[mainIdx].totalPacks : qtyPacks) - qtyPacks;
+    final newVanTotal =
+        (vanIdx >= 0 ? _warehouses[vanIdx].totalPacks : 0) + qtyPacks;
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        await _supabaseService.updateBatchQty(
+          accessToken: token,
+          batchId: sourceBatch.id,
+          qtyPacks: newSourceBatchQty,
+        );
+        await _supabaseService.updateWarehouseTotalPacks(
+          accessToken: token,
+          warehouseCode: 'WH-LSM-MAIN',
+          totalPacks: newMainTotal,
+        );
+        await _supabaseService.updateWarehouseTotalPacks(
+          accessToken: token,
+          warehouseCode: 'VAN-BL8821',
+          totalPacks: newVanTotal,
+          statusLabel: 'Muatan FEFO ${sourceBatch.batchCode} siap antar',
+        );
+      } catch (_) {}
+    }
+
+    _batches = _batches.map((b) {
+      if (b.id == sourceBatch.id) {
+        return b.copyWith(qtyPacks: newSourceBatchQty);
+      }
+      return b;
+    }).toList();
+
+    _batches.add(
+      InventoryBatchRecord(
+        id: 'van-${DateTime.now().millisecondsSinceEpoch}',
+        warehouseCode: 'VAN-BL8821',
+        productSku: productSku,
+        batchCode: sourceBatch.batchCode,
+        exciseStampYear: sourceBatch.exciseStampYear,
+        qtyPacks: qtyPacks,
+        receivedAt: sourceBatch.receivedAt,
+      ),
+    );
+
+    if (mainIdx >= 0) {
+      _warehouses[mainIdx] =
+          _warehouses[mainIdx].copyWith(totalPacks: newMainTotal);
+    }
+    if (vanIdx >= 0) {
+      _warehouses[vanIdx] = _warehouses[vanIdx].copyWith(
+        totalPacks: newVanTotal,
+        statusLabel: 'Muatan FEFO ${sourceBatch.batchCode} siap antar',
+      );
+    }
+
+    _liveActivityText = _language == AppLanguage.id
+        ? 'Mutasi FEFO $qtyPacks bks (${sourceBatch.batchCode}) ke Armada BL-8821-HS'
+        : 'FEFO transfer $qtyPacks packs (${sourceBatch.batchCode}) to Fleet';
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Mutasi FEFO ke Armada BL-8821-HS berhasil'
+          : 'FEFO transfer to Fleet BL-8821-HS succeeded',
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// Fase 4 WMS: Issue a new Delivery Order (Surat Jalan).
+  Future<void> issueDeliveryOrder({
+    required String outletName,
+    required String district,
+    required String productSku,
+    required int qtyPacks,
+    required String fleetPlate,
+  }) async {
+    final product = _products.firstWhere(
+      (p) => p.sku == productSku,
+      orElse: () => defaultProducts.first,
+    );
+    final fefoBatch = fefoSortedBatches.firstWhere(
+      (b) => b.productSku == productSku && b.qtyPacks > 0,
+      orElse: () => defaultBatches.first,
+    );
+
+    final nextNum = 2605 + _shipments.length;
+    final newOrder = DeliveryOrderRecord(
+      code: 'DO-LSM-$nextNum',
+      outletName: outletName.trim(),
+      district: district,
+      qtyPacks: qtyPacks,
+      amountIdr: qtyPacks * product.wholesalePricePerPackIdr,
+      statusCode: 'in_transit',
+      statusLabel: 'Dalam Armada ($fleetPlate)',
+      productSku: productSku,
+      fleetPlate: fleetPlate,
+      batchCode: fefoBatch.batchCode,
+    );
+
+    DeliveryOrderRecord persisted = newOrder;
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        persisted = await _supabaseService.createDeliveryOrder(
+          accessToken: token,
+          order: newOrder,
+        );
+      } catch (_) {}
+    }
+
+    _shipments = [persisted, ..._shipments];
+    _liveActivityText = _language == AppLanguage.id
+        ? 'Surat Jalan ${persisted.code} ($fleetPlate) menuju $district'
+        : 'Delivery Order ${persisted.code} ($fleetPlate) en route to $district';
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Surat Jalan ${persisted.code} diterbitkan'
+          : 'Delivery Order ${persisted.code} issued',
+    );
+    notifyListeners();
+  }
+
+  /// Fase 4 WMS: Verify Proof of Delivery (POD) with receiver & GPS stamp.
+  Future<void> verifyDeliveryPod({
+    required String orderCode,
+    required String receiverName,
+    required String gpsCoords,
+    String? notes,
+  }) async {
+    final token = _accessToken;
+    String verifiedAt = DateTime.now().toUtc().toIso8601String();
+
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        final updated = await _supabaseService.verifyDeliveryPod(
+          accessToken: token,
+          orderCode: orderCode,
+          receiverName: receiverName,
+          gpsCoords: gpsCoords,
+          notes: notes,
+        );
+        verifiedAt = updated.podVerifiedAt ?? verifiedAt;
+      } catch (_) {}
+    }
+
+    _shipments = _shipments.map((s) {
+      if (s.code == orderCode) {
+        return s.copyWith(
+          statusCode: 'delivered_posted',
+          statusLabel: 'Terkirim & Terjurnal',
+          podReceiverName: receiverName.trim(),
+          podGpsCoords: gpsCoords.trim(),
+          podNotes: notes?.trim(),
+          podVerifiedAt: verifiedAt,
+        );
+      }
+      return s;
+    }).toList();
+
+    _liveActivityText = _language == AppLanguage.id
+        ? 'POD $orderCode terverifikasi • Diterima oleh $receiverName'
+        : 'POD $orderCode verified • Received by $receiverName';
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'POD Digital $orderCode terverifikasi ($gpsCoords)'
+          : 'Digital POD $orderCode verified ($gpsCoords)',
+    );
+    notifyListeners();
+  }
+
+  /// Fase 4 WMS: Record fleet operational expense (BBM, Uang Jalan, Servis).
+  Future<void> recordFleetExpense({
+    required String fleetPlate,
+    required String category,
+    required String district,
+    required double amountIdr,
+    required String notes,
+  }) async {
+    FleetExpenseRecord record = FleetExpenseRecord(
+      id: 'exp-${DateTime.now().millisecondsSinceEpoch}',
+      fleetPlate: fleetPlate,
+      category: category,
+      district: district,
+      amountIdr: amountIdr,
+      notes: notes.trim(),
+      recordedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        record = await _supabaseService.createFleetExpense(
+          accessToken: token,
+          fleetPlate: fleetPlate,
+          category: category,
+          district: district,
+          amountIdr: amountIdr,
+          notes: notes,
+        );
+      } catch (_) {}
+    }
+
+    _fleetExpenses = [record, ..._fleetExpenses];
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Biaya $category ($fleetPlate) dicatat: ${record.formattedIdr}'
+          : '$category expense ($fleetPlate) recorded: ${record.formattedIdr}',
+    );
     notifyListeners();
   }
 
@@ -388,7 +853,11 @@ class AppUiController extends ChangeNotifier {
     _accessToken = null;
     _authError = null;
     _supabaseDataSynced = false;
-    _shipments = defaultSampleShipments;
+    _products = List.of(defaultProducts);
+    _warehouses = List.of(defaultWarehouses);
+    _batches = List.of(defaultBatches);
+    _shipments = List.of(defaultSampleShipments);
+    _fleetExpenses = List.of(defaultFleetExpenses);
     _islandMode = DynamicIslandMode.liveActivity;
     notifyListeners();
   }

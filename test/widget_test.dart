@@ -66,7 +66,41 @@ SupabaseService _buildMockSupabaseService({bool failAuth = false}) {
         200,
       );
     }
+    if (path.endsWith('/rest/v1/products')) {
+      return http.Response('[]', 200);
+    }
+    if (path.endsWith('/rest/v1/warehouses')) {
+      return http.Response('[]', 200);
+    }
+    if (path.endsWith('/rest/v1/inventory_batches')) {
+      return http.Response('[]', 200);
+    }
+    if (path.endsWith('/rest/v1/fleet_expenses')) {
+      return http.Response('[]', 200);
+    }
     if (path.endsWith('/rest/v1/delivery_orders')) {
+      if (request.method == 'POST') {
+        return http.Response(request.body, 201);
+      }
+      if (request.method == 'PATCH') {
+        return http.Response(
+          jsonEncode([
+            {
+              'code': 'DO-LSM-2602',
+              'outlet_name': 'Toko Grosir Makmur',
+              'district': 'Muara Dua',
+              'qty_packs': 2400,
+              'amount_idr': 57600000,
+              'status_code': 'delivered_posted',
+              'status_label': 'Terkirim & Terjurnal',
+              'pod_receiver_name': 'Pak Hendra',
+              'pod_gps_coords': '5.1801, 97.1507',
+              'pod_verified_at': '2026-12-12T12:00:00Z',
+            },
+          ]),
+          200,
+        );
+      }
       return http.Response(
         jsonEncode([
           {
@@ -415,6 +449,98 @@ void main() {
       controller.setPreferredUnit(PackagingUnit.bal);
       await tester.pumpAndSettle();
       expect(controller.preferredUnit, PackagingUnit.bal);
+
+      await tester.pump(const Duration(seconds: 4));
+
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Fase 4 Logistics WMS supports excise batch receipt, FEFO transfer, DO issue, POD verification, and fleet expenses',
+    (tester) async {
+      final controller = AppUiController(
+        initialAuthenticated: true,
+        ambientAnimationsEnabled: false,
+      );
+      addTearDown(controller.dispose);
+
+      controller.selectModule(AppModule.logistics);
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+
+      expect(
+        find.text('Manajemen Gudang, Pita Cukai & Armada'),
+        findsOneWidget,
+      );
+      expect(find.text('Prioritas Keluar FEFO'), findsOneWidget);
+
+      // 1. Receive new Excise Batch
+      final initialBatchCount = controller.batches.length;
+      await controller.receiveExciseBatch(
+        warehouseCode: 'WH-LSM-MAIN',
+        productSku: 'HS-ML-16',
+        batchCode: 'BKC-2026-B9-99',
+        exciseStampYear: 2026,
+        qtyPacks: 2000,
+      );
+      await tester.pumpAndSettle();
+      expect(controller.batches.length, initialBatchCount + 1);
+      expect(find.text('BKC-2026-B9-99 (HS-ML-16)'), findsOneWidget);
+
+      // 2. FEFO Transfer from Main Warehouse to Fleet Van
+      final ok = await controller.transferBatchToVan(
+        productSku: 'HS-FB-16',
+        qtyPacks: 800,
+      );
+      expect(ok, isTrue);
+      await tester.pumpAndSettle();
+
+      // 3. Switch to Delivery Orders & POD tab and verify POD via UI dialog
+      final podTab = find.text('Surat Jalan & Verifikasi POD');
+      await tester.ensureVisible(podTab);
+      await tester.pumpAndSettle();
+      await tester.tap(podTab);
+      await tester.pumpAndSettle();
+
+      final verifyBtn = find.text('Verifikasi POD').first;
+      await tester.ensureVisible(verifyBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(verifyBtn);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Penerima di Outlet'),
+        'Pak Hendra',
+      );
+      await tester.tap(find.text('Konfirmasi POD'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('POD: Pak Hendra'), findsOneWidget);
+
+      // 4. Switch to Fleet Expenses tab and verify mobile responsiveness
+      final fleetTab = find.text('Biaya Armada');
+      await tester.ensureVisible(fleetTab);
+      await tester.pumpAndSettle();
+      await tester.tap(fleetTab);
+      await tester.pumpAndSettle();
+      expect(find.text('Total Biaya Operasional Armada'), findsOneWidget);
+
+      await controller.recordFleetExpense(
+        fleetPlate: 'BL-8821-HS',
+        category: 'BBM',
+        district: 'Muara Dua',
+        amountIdr: 250000,
+        notes: 'Pengisian solar siang',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rp 250.000'), findsOneWidget);
+
+      // Verify responsive mobile layout of LogisticsView
+      await pumpAtSize(tester, const Size(390, 844), controller: controller);
+      expect(tester.takeException(), isNull);
 
       await tester.pump(const Duration(seconds: 4));
 

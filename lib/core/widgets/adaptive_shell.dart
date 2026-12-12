@@ -79,12 +79,14 @@ class AdaptiveShell extends StatelessWidget {
                       Expanded(
                         child: Stack(
                           children: [
-                            // Scrollable content area with top clearance so the
-                            // floating Dynamic Island never overlaps initial controls.
+                            // Scrollable content area positioned cleanly below
+                            // the compact Dynamic Island so scrolled controls
+                            // are never obscured underneath it.
                             Positioned.fill(
+                              top: bp == DeviceBreakpoint.compact ? 76 : 82,
                               child: SingleChildScrollView(
                                 padding: ResponsiveLayout.pagePadding(bp).copyWith(
-                                  top: bp == DeviceBreakpoint.compact ? 84 : 92,
+                                  top: 10,
                                   bottom: bp == DeviceBreakpoint.compact ? 24 : 32,
                                 ),
                                 child: CenteredConstrainedContainer(child: body),

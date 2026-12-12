@@ -89,10 +89,11 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
             child: Stack(
               children: [
                 Positioned.fill(
+                  top: bp == DeviceBreakpoint.compact ? 78 : 84,
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     padding: ResponsiveLayout.pagePadding(bp).copyWith(
-                      top: bp == DeviceBreakpoint.compact ? 90 : 98,
+                      top: 12,
                       bottom: 44,
                     ),
                     child: CenteredConstrainedContainer(
