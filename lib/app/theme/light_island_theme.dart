@@ -17,6 +17,9 @@ class LightIslandColors {
   /// Nested sub-island surface for KPI tiles and badge wells.
   static const Color subIslandSurface = Color(0xFFF1F5F9);
 
+  /// Slightly cooler slate well for segmented control tracks & secondary pills.
+  static const Color subIslandElevated = Color(0xFFE8EEF5);
+
   /// Subtle hairline border for standard mode.
   static const Color border = Color(0xFFE2E8F0);
 
@@ -35,8 +38,14 @@ class LightIslandColors {
   /// Rokok HS primary heritage crimson (> 5.9:1 with white text).
   static const Color brandCrimson = Color(0xFFB91C1C);
 
+  /// Deep crimson for hover/pressed states and high-contrast badges.
+  static const Color brandCrimsonDeep = Color(0xFF991B1B);
+
   /// Soft tint for crimson active states.
   static const Color brandCrimsonSoft = Color(0xFFFEE2E2);
+
+  /// Ultra-soft rose surface for subtle emblem wells.
+  static const Color brandCrimsonWhisper = Color(0xFFFFF5F5);
 
   /// Rokok HS secondary heritage amber (> 5.0:1 with white text).
   static const Color brandAmber = Color(0xFFB45309);
@@ -154,33 +163,39 @@ class LightIslandTheme {
 
     final textTheme = baseTextTheme.copyWith(
       headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+        fontSize: 32,
+        height: 1.18,
         fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
+        letterSpacing: -0.7,
         color: LightIslandColors.textPrimary,
       ),
       headlineSmall: baseTextTheme.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
+        height: 1.25,
+        letterSpacing: -0.35,
         color: LightIslandColors.textPrimary,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
       titleLarge: baseTextTheme.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
+        letterSpacing: -0.25,
         color: LightIslandColors.textPrimary,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
       titleMedium: baseTextTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
         color: LightIslandColors.textPrimary,
       ),
       bodyLarge: baseTextTheme.bodyLarge?.copyWith(
         fontSize: 16,
-        height: 1.5,
+        height: 1.6,
+        letterSpacing: -0.1,
         color: LightIslandColors.textPrimary,
       ),
       bodyMedium: baseTextTheme.bodyMedium?.copyWith(
         fontSize: 14,
-        height: 1.5,
+        height: 1.55,
         color: LightIslandColors.textSecondary,
       ),
       labelLarge: baseTextTheme.labelLarge?.copyWith(
@@ -223,7 +238,24 @@ class LightIslandTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        ).copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return LightIslandColors.brandCrimsonDeep;
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return const Color(0xFFA31616);
+            }
+            return LightIslandColors.brandCrimson;
+          }),
+          overlayColor: WidgetStateProperty.all(
+            Colors.white.withValues(alpha: 0.10),
+          ),
+          elevation: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.hovered)) return 2.0;
+            return 0.0;
+          }),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -239,6 +271,31 @@ class LightIslandTheme {
             borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        ).copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return LightIslandColors.subIslandElevated;
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return LightIslandColors.subIslandSurface;
+            }
+            return Colors.white;
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return const BorderSide(
+                color: LightIslandColors.focusRing,
+                width: 2.0,
+              );
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return BorderSide(
+                color: LightIslandColors.borderHighContrast.withValues(alpha: 0.45),
+                width: borderWidth,
+              );
+            }
+            return BorderSide(color: borderColor, width: borderWidth);
+          }),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -247,8 +304,14 @@ class LightIslandTheme {
             LightIslandMetrics.minTouchTarget,
             LightIslandMetrics.minTouchTarget,
           ),
+          foregroundColor: LightIslandColors.textPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        ).copyWith(
+          overlayColor: WidgetStateProperty.all(
+            LightIslandColors.brandCrimson.withValues(alpha: 0.06),
           ),
         ),
       ),

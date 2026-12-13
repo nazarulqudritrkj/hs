@@ -183,14 +183,14 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
             child: Stack(
               children: [
                 Positioned.fill(
-                  top: bp == DeviceBreakpoint.compact ? 74 : 80,
+                  top: bp == DeviceBreakpoint.compact ? 76 : 84,
                   child: CustomScrollView(
                     controller: _scrollController,
                     slivers: [
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(
                           pad.left,
-                          10,
+                          14,
                           pad.right,
                           40,
                         ),
@@ -410,13 +410,6 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                               ),
                               if (showInlineNav) ...[
                                 _TopSectionNavButton(
-                                  label: strings.isId ? 'Beranda' : 'Home',
-                                  isActive: controller.publicSection ==
-                                      HsPublicSection.hero,
-                                  onPressed: () =>
-                                      _navigateToSection(HsPublicSection.hero),
-                                ),
-                                _TopSectionNavButton(
                                   label: strings.historyNav,
                                   isActive: controller.publicSection ==
                                       HsPublicSection.history,
@@ -447,7 +440,16 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   onPressed: () =>
                                       _navigateToSection(HsPublicSection.faq),
                                 ),
-                                const SizedBox(width: 4),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: Container(
+                                    width: 1,
+                                    height: 22,
+                                    color: LightIslandColors.border,
+                                  ),
+                                ),
                               ],
                               Tooltip(
                                 message: strings.isId
@@ -464,16 +466,22 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size(48, 48),
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
+                                      horizontal: 14,
                                     ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                   ),
-                                  child: Text(strings.isId ? 'ID' : 'EN'),
+                                  child: Text(
+                                    strings.isId ? 'ID' : 'EN',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               if (!isCompact)
                                 ..._buildDesktopAuthActions(
                                   controller,
@@ -560,8 +568,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                 value: progress,
                                 minHeight: 2.5,
                                 backgroundColor: Colors.transparent,
-                                color: LightIslandColors.techCyan.withValues(
-                                  alpha: 0.70,
+                                color: LightIslandColors.brandCrimson.withValues(
+                                  alpha: 0.72,
                                 ),
                               ),
                             );
@@ -696,9 +704,14 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              TextButton.icon(
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
                 onPressed: () => _navigateToSection(HsPublicSection.history),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: LightIslandColors.subIslandSurface,
+                  foregroundColor: LightIslandColors.brandCrimson,
+                  side: const BorderSide(color: LightIslandColors.border),
+                ),
                 icon: const Icon(Icons.history_edu_rounded, size: 18),
                 label: Text(isId ? 'Sejarah Kami' : 'Our History'),
               ),
@@ -706,7 +719,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
           )
         : Wrap(
             spacing: 12,
-            runSpacing: 10,
+            runSpacing: 12,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton.icon(
@@ -717,7 +730,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                     controller.openAuth(AuthViewMode.login);
                   }
                 },
-                icon: const Icon(Icons.login_rounded),
+                icon: const Icon(Icons.login_rounded, size: 18),
                 label: Text(
                   controller.isAuthenticated
                       ? controller.strings.openWorkspace
@@ -726,12 +739,24 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
               ),
               OutlinedButton.icon(
                 onPressed: () => controller.openAuth(AuthViewMode.register),
-                icon: const Icon(Icons.person_add_alt_1_rounded),
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
                 label: Text(isId ? 'Daftar Mitra' : 'Register Partner'),
               ),
               TextButton.icon(
                 onPressed: () => _navigateToSection(HsPublicSection.history),
-                icon: const Icon(Icons.history_edu_rounded),
+                style: TextButton.styleFrom(
+                  backgroundColor: LightIslandColors.subIslandSurface,
+                  foregroundColor: LightIslandColors.brandCrimson,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  side: const BorderSide(color: LightIslandColors.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.history_edu_rounded, size: 18),
                 label: Text(isId ? 'Sejarah Kami' : 'Our History'),
               ),
             ],
@@ -740,30 +765,57 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     final heroNarrative = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Single crisp eyebrow pill (prevents multi-badge wrapping clutter)
-        HighTechLivePulse(
-          animate: animateAmbient,
-          label: isId
-              ? 'DISTRIBUSI TERPADU • ACEH 21+'
-              : 'INTEGRATED SUPPLY CHAIN • ACEH 21+',
+        // Single crisp eyebrow pill with graceful narrow-screen scaling
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: HighTechLivePulse(
+            animate: animateAmbient,
+            color: LightIslandColors.brandCrimson,
+            label: isId
+                ? 'DISTRIBUSI TERPADU • ACEH 21+'
+                : 'INTEGRATED SUPPLY CHAIN • ACEH 21+',
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         Text(
           isId
               ? 'Inovasi Distribusi, Logistik & Keuangan Terintegrasi Rokok HS Aceh'
               : 'Integrated Distribution, Logistics & Finance Innovation for Rokok HS Aceh',
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontSize: isWideOrDesktop ? 34 : (isCompact ? 24 : 29),
+            height: 1.16,
+            letterSpacing: isWideOrDesktop ? -0.85 : -0.55,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Text(
           isId
               ? 'Menghadirkan keandalan pasokan resmi, ketepatan armada lintas kecamatan, dan transparansi keuangan berstandar korporasi di Kota Lhokseumawe.'
               : 'Delivering official supply reliability, real-time fleet precision across Lhokseumawe districts, and corporate-grade financial transparency.',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontSize: isCompact ? 15 : 16.5,
+            height: 1.6,
             color: LightIslandColors.textSecondary,
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            _HeroAssuranceChip(
+              icon: Icons.verified_user_rounded,
+              label: isId ? 'Audit Pita Cukai FEFO' : 'FEFO Excise Audit',
+            ),
+            _HeroAssuranceChip(
+              icon: Icons.account_balance_rounded,
+              label: isId ? 'Standar Akuntansi PSAK' : 'PSAK Ledger Standard',
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
         heroCtas,
       ],
     );
@@ -771,7 +823,10 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     final rightShowcase = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HsHeroBrandArtwork(height: isCompact ? 156 : 168),
+        HsHeroBrandArtwork(
+          height: isCompact ? 156 : 172,
+          isId: isId,
+        ),
         const SizedBox(height: 14),
         _buildDigitalCommandPreview(context, controller, isId, animateAmbient),
       ],
@@ -779,7 +834,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
 
     return LightIslandCard(
       highContrast: controller.highContrastBorders,
-      padding: EdgeInsets.all(isCompact ? 18 : 24),
+      padding: EdgeInsets.all(isCompact ? 18 : 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -880,31 +935,54 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
             ],
           ),
           const SizedBox(height: 12),
-          // Clean single-row segmented control (no messy wrap)
+          // High-contrast equal-width segmented control (scroll-safe at large text scale)
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: LightIslandColors.subIslandSurface,
+              color: LightIslandColors.subIslandElevated,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: LightIslandColors.border),
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (int i = 0; i < tabs.length; i++) ...[
-                    _PreviewSegmentButton(
-                      label: tabs[i],
-                      selected: _previewTabIndex == i,
-                      onTap: () => setState(() => _previewTabIndex = i),
-                    ),
-                    if (i < tabs.length - 1) const SizedBox(width: 4),
-                  ],
-                ],
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                final useEqualWidth =
+                    constraints.maxWidth >= 280 && textScale <= 1.25;
+                if (useEqualWidth) {
+                  return Row(
+                    children: [
+                      for (int i = 0; i < tabs.length; i++) ...[
+                        Expanded(
+                          child: _PreviewSegmentButton(
+                            label: tabs[i],
+                            selected: _previewTabIndex == i,
+                            onTap: () => setState(() => _previewTabIndex = i),
+                          ),
+                        ),
+                        if (i < tabs.length - 1) const SizedBox(width: 4),
+                      ],
+                    ],
+                  );
+                }
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (int i = 0; i < tabs.length; i++) ...[
+                        _PreviewSegmentButton(
+                          label: tabs[i],
+                          selected: _previewTabIndex == i,
+                          onTap: () => setState(() => _previewTabIndex = i),
+                        ),
+                        if (i < tabs.length - 1) const SizedBox(width: 4),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AnimatedSwitcher(
             duration: reducedMotion
                 ? Duration.zero
@@ -926,29 +1004,31 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                           row.$1,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
+                            fontSize: 13,
+                            color: LightIslandColors.textPrimary,
                           ),
                         ),
                         Text(
                           row.$3,
                           style: LightIslandTheme.tabularNumeric(
-                            fontSize: 12,
-                            color: LightIslandColors.techCyan,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: LightIslandColors.brandCrimson,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 6),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: LinearProgressIndicator(
                         value: row.$2,
-                        minHeight: 7,
-                        backgroundColor: LightIslandColors.subIslandSurface,
-                        color: LightIslandColors.techCyan,
+                        minHeight: 7.5,
+                        backgroundColor: LightIslandColors.subIslandElevated,
+                        color: LightIslandColors.brandCrimson,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 11),
                   ],
                 ],
               ),
@@ -975,7 +1055,9 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                     isId
                         ? 'Muatan: 24 Bal (Batch Cukai 2026-B1) • POD Digital & GPS siap.'
                         : 'Cargo: 24 Bales (Excise 2026-B1) • Digital POD & GPS ready.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ),
@@ -1614,32 +1696,102 @@ class _PreviewSegmentButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      child: InkWell(
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: LightIslandMetrics.minTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: selected ? Border.all(color: LightIslandColors.border) : null,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: selected
-                  ? LightIslandColors.brandCrimson
-                  : LightIslandColors.textSecondary,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          hoverColor: LightIslandColors.brandCrimson.withValues(alpha: 0.05),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(
+              minHeight: LightIslandMetrics.minTouchTarget,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected
+                    ? LightIslandColors.brandCrimson.withValues(alpha: 0.35)
+                    : Colors.transparent,
+              ),
+              boxShadow: selected
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x140F172A),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (selected) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: LightIslandColors.brandCrimson,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected
+                          ? LightIslandColors.brandCrimson
+                          : LightIslandColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HeroAssuranceChip extends StatelessWidget {
+  const _HeroAssuranceChip({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: LightIslandColors.brandCrimson),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: LightIslandColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }
