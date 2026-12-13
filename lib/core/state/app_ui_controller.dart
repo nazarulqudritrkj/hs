@@ -221,6 +221,192 @@ class AppUiController extends ChangeNotifier {
     ),
   ];
 
+  static const List<OutletRecord> defaultOutlets = [
+    OutletRecord(
+      code: 'OUT-BS-01',
+      name: 'UD Sejahtera Mandiri',
+      tier: 'Agen Resmi',
+      district: 'Banda Sakti',
+      phone: '081265110001',
+      creditLimitIdr: 75000000,
+      receivableBalanceIdr: 0,
+      agingBucket: '0-7 Hari',
+    ),
+    OutletRecord(
+      code: 'OUT-MD-02',
+      name: 'Toko Grosir Makmur',
+      tier: 'Grosir',
+      district: 'Muara Dua',
+      phone: '081265110002',
+      creditLimitIdr: 80000000,
+      receivableBalanceIdr: 57600000,
+      agingBucket: '8-14 Hari',
+    ),
+    OutletRecord(
+      code: 'OUT-MS-03',
+      name: 'Agen Pase Jaya',
+      tier: 'Agen Resmi',
+      district: 'Muara Satu',
+      phone: '081265110003',
+      creditLimitIdr: 60000000,
+      receivableBalanceIdr: 19200000,
+      agingBucket: '0-7 Hari',
+    ),
+    OutletRecord(
+      code: 'OUT-BM-04',
+      name: 'Kios Simpang Blang',
+      tier: 'Toko Ritel',
+      district: 'Blang Mangat',
+      phone: '081265110004',
+      creditLimitIdr: 15000000,
+      receivableBalanceIdr: 12600000,
+      agingBucket: '15-30 Hari',
+    ),
+  ];
+
+  static const List<SalesOrderRecord> defaultSalesOrders = [
+    SalesOrderRecord(
+      code: 'SO-LSM-2601',
+      outletCode: 'OUT-BS-01',
+      outletName: 'UD Sejahtera Mandiri',
+      district: 'Banda Sakti',
+      productSku: 'HS-FB-16',
+      qtyPacks: 1600,
+      bonusPacks: 20,
+      totalAmountIdr: 38400000,
+      paymentMethod: 'Transfer BSI',
+      approvalStatus: 'fulfilled',
+    ),
+    SalesOrderRecord(
+      code: 'SO-LSM-2602',
+      outletCode: 'OUT-MD-02',
+      outletName: 'Toko Grosir Makmur',
+      district: 'Muara Dua',
+      productSku: 'HS-FB-16',
+      qtyPacks: 2400,
+      bonusPacks: 30,
+      totalAmountIdr: 57600000,
+      paymentMethod: 'Kredit Tempo',
+      approvalStatus: 'approved',
+    ),
+    SalesOrderRecord(
+      code: 'SO-LSM-2603',
+      outletCode: 'OUT-MS-03',
+      outletName: 'Agen Pase Jaya',
+      district: 'Muara Satu',
+      productSku: 'HS-FB-16',
+      qtyPacks: 800,
+      bonusPacks: 10,
+      totalAmountIdr: 19200000,
+      paymentMethod: 'Transfer BSI',
+      approvalStatus: 'approved',
+    ),
+  ];
+
+  static const List<LedgerAccountRecord> defaultLedgerAccounts = [
+    LedgerAccountRecord(
+      accountCode: '1101',
+      accountName: 'Kas Operasional Lhokseumawe',
+      accountType: 'asset',
+      institutionHint: 'Kas Tunai',
+      currentBalanceIdr: 28500000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '1102',
+      accountName: 'Bank Syariah Indonesia (BSI)',
+      accountType: 'asset',
+      institutionHint: 'BSI Cabang Lhokseumawe',
+      currentBalanceIdr: 182450000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '1103',
+      accountName: 'Bank Aceh Syariah',
+      accountType: 'asset',
+      institutionHint: 'Bank Aceh Syariah',
+      currentBalanceIdr: 66300000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '1201',
+      accountName: 'Piutang Usaha Mitra',
+      accountType: 'asset',
+      institutionHint: 'Piutang Dagang',
+      currentBalanceIdr: 89400000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '1301',
+      accountName: 'Persediaan Rokok HS (Cukai)',
+      accountType: 'asset',
+      institutionHint: 'Gudang Lhokseumawe',
+      currentBalanceIdr: 921600000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '2101',
+      accountName: 'Utang Dagang Pabrik',
+      accountType: 'liability',
+      institutionHint: 'Pabrik Pusat',
+      currentBalanceIdr: 410000000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '4101',
+      accountName: 'Pendapatan Distribusi HS',
+      accountType: 'revenue',
+      institutionHint: 'Penjualan Bruto',
+      currentBalanceIdr: 524800000,
+    ),
+    LedgerAccountRecord(
+      accountCode: '5101',
+      accountName: 'Harga Pokok Penjualan (HPP)',
+      accountType: 'expense',
+      institutionHint: 'COGS Cukai & Produk',
+      currentBalanceIdr: 410400000,
+    ),
+  ];
+
+  static const List<JournalEntryRecord> defaultJournalEntries = [
+    JournalEntryRecord(
+      referenceNo: 'JRN-2026-0001',
+      entryDate: '2026-12-12',
+      description:
+          'Penjualan & Serah Terima DO-LSM-2601 UD Sejahtera Mandiri (Pelunasan BSI)',
+      sourceModule: 'finance',
+      lines: [
+        JournalLineRecord(
+          accountCode: '1102',
+          accountName: 'Bank Syariah Indonesia (BSI)',
+          debitIdr: 38400000,
+          creditIdr: 0,
+        ),
+        JournalLineRecord(
+          accountCode: '4101',
+          accountName: 'Pendapatan Distribusi HS',
+          debitIdr: 0,
+          creditIdr: 38400000,
+        ),
+      ],
+    ),
+    JournalEntryRecord(
+      referenceNo: 'JRN-2026-0002',
+      entryDate: '2026-12-12',
+      description:
+          'Pengiriman Kredit DO-LSM-2602 Toko Grosir Makmur (Muara Dua)',
+      sourceModule: 'distribution',
+      lines: [
+        JournalLineRecord(
+          accountCode: '1201',
+          accountName: 'Piutang Usaha Mitra',
+          debitIdr: 57600000,
+          creditIdr: 0,
+        ),
+        JournalLineRecord(
+          accountCode: '4101',
+          accountName: 'Pendapatan Distribusi HS',
+          debitIdr: 0,
+          creditIdr: 57600000,
+        ),
+      ],
+    ),
+  ];
+
   AppModule _activeModule = AppModule.dashboard;
   AppLanguage _language = AppLanguage.id;
   PackagingUnit _preferredUnit = PackagingUnit.slop;
@@ -239,6 +425,11 @@ class AppUiController extends ChangeNotifier {
   List<InventoryBatchRecord> _batches = List.of(defaultBatches);
   List<DeliveryOrderRecord> _shipments = List.of(defaultSampleShipments);
   List<FleetExpenseRecord> _fleetExpenses = List.of(defaultFleetExpenses);
+  List<OutletRecord> _outlets = List.of(defaultOutlets);
+  List<SalesOrderRecord> _salesOrders = List.of(defaultSalesOrders);
+  List<SalesReturnRecord> _salesReturns = const [];
+  List<LedgerAccountRecord> _ledgerAccounts = List.of(defaultLedgerAccounts);
+  List<JournalEntryRecord> _journalEntries = List.of(defaultJournalEntries);
   bool _supabaseDataSynced = false;
   bool _isLogisticsBusy = false;
 
@@ -282,6 +473,11 @@ class AppUiController extends ChangeNotifier {
   List<InventoryBatchRecord> get batches => _batches;
   List<DeliveryOrderRecord> get shipments => _shipments;
   List<FleetExpenseRecord> get fleetExpenses => _fleetExpenses;
+  List<OutletRecord> get outlets => _outlets;
+  List<SalesOrderRecord> get salesOrders => _salesOrders;
+  List<SalesReturnRecord> get salesReturns => _salesReturns;
+  List<LedgerAccountRecord> get ledgerAccounts => _ledgerAccounts;
+  List<JournalEntryRecord> get journalEntries => _journalEntries;
   bool get supabaseDataSynced => _supabaseDataSynced;
   bool get isLogisticsBusy => _isLogisticsBusy;
 
@@ -463,6 +659,20 @@ class AppUiController extends ChangeNotifier {
       if (snap.batches.isNotEmpty) _batches = snap.batches;
       if (snap.deliveryOrders.isNotEmpty) _shipments = snap.deliveryOrders;
       if (snap.fleetExpenses.isNotEmpty) _fleetExpenses = snap.fleetExpenses;
+
+      final dfSnap =
+          await _supabaseService.fetchDistributionAndFinanceSnapshot(
+        accessToken: token,
+      );
+      if (dfSnap.outlets.isNotEmpty) _outlets = dfSnap.outlets;
+      if (dfSnap.salesOrders.isNotEmpty) _salesOrders = dfSnap.salesOrders;
+      if (dfSnap.salesReturns.isNotEmpty) _salesReturns = dfSnap.salesReturns;
+      if (dfSnap.ledgerAccounts.isNotEmpty) {
+        _ledgerAccounts = dfSnap.ledgerAccounts;
+      }
+      if (dfSnap.journalEntries.isNotEmpty) {
+        _journalEntries = dfSnap.journalEntries;
+      }
       _supabaseDataSynced = true;
     } catch (_) {
       // Fallback gracefully to partial delivery_orders fetch if Fase 4 migration isn't run yet.
@@ -721,9 +931,10 @@ class AppUiController extends ChangeNotifier {
       } catch (_) {}
     }
 
+    DeliveryOrderRecord? deliveredOrder;
     _shipments = _shipments.map((s) {
       if (s.code == orderCode) {
-        return s.copyWith(
+        deliveredOrder = s.copyWith(
           statusCode: 'delivered_posted',
           statusLabel: 'Terkirim & Terjurnal',
           podReceiverName: receiverName.trim(),
@@ -731,9 +942,21 @@ class AppUiController extends ChangeNotifier {
           podNotes: notes?.trim(),
           podVerifiedAt: verifiedAt,
         );
+        return deliveredOrder!;
       }
       return s;
     }).toList();
+
+    if (deliveredOrder != null && deliveredOrder!.amountIdr > 0) {
+      await _postAutoJournal(
+        description:
+            'Pengiriman Terverifikasi POD ${deliveredOrder!.code} (${deliveredOrder!.outletName})',
+        sourceModule: 'logistics',
+        debitCode: '1201',
+        creditCode: '4101',
+        amountIdr: deliveredOrder!.amountIdr,
+      );
+    }
 
     _liveActivityText = _language == AppLanguage.id
         ? 'POD $orderCode terverifikasi • Diterima oleh $receiverName'
@@ -785,6 +1008,312 @@ class AppUiController extends ChangeNotifier {
           : '$category expense ($fleetPlate) recorded: ${record.formattedIdr}',
     );
     notifyListeners();
+  }
+
+  /// Fase 5 Distribution: Create Sales Order with automatic Credit Limit guard
+  /// and auto-generated Delivery Order when approved.
+  Future<bool> createSalesOrder({
+    required String outletCode,
+    required String productSku,
+    required int qtyPacks,
+    required String paymentMethod,
+  }) async {
+    final outletIdx = _outlets.indexWhere((o) => o.code == outletCode);
+    if (outletIdx < 0) return false;
+    final outlet = _outlets[outletIdx];
+
+    final product = _products.firstWhere(
+      (p) => p.sku == productSku,
+      orElse: () => defaultProducts.first,
+    );
+    final totalAmount = qtyPacks * product.wholesalePricePerPackIdr;
+    // Promo: 1 slop (10 packs) bonus for every 1000 packs ordered
+    final bonusPacks = (qtyPacks ~/ 1000) * 10;
+
+    final exceedsCredit = paymentMethod == 'Kredit Tempo' &&
+        (outlet.receivableBalanceIdr + totalAmount > outlet.creditLimitIdr);
+    final approvalStatus = exceedsCredit ? 'credit_hold' : 'approved';
+    final soCode = 'SO-LSM-${2604 + _salesOrders.length}';
+
+    final order = SalesOrderRecord(
+      code: soCode,
+      outletCode: outlet.code,
+      outletName: outlet.name,
+      district: outlet.district,
+      productSku: productSku,
+      qtyPacks: qtyPacks,
+      bonusPacks: bonusPacks,
+      totalAmountIdr: totalAmount,
+      paymentMethod: paymentMethod,
+      approvalStatus: approvalStatus,
+    );
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        await _supabaseService.createSalesOrder(
+          accessToken: token,
+          order: order,
+        );
+      } catch (_) {}
+    }
+
+    _salesOrders = [order, ..._salesOrders];
+
+    if (exceedsCredit) {
+      triggerFeedback(
+        _language == AppLanguage.id
+            ? '$soCode ditahan: melebihi batas kredit ${outlet.name}'
+            : '$soCode on hold: exceeds credit limit for ${outlet.name}',
+        isWarning: true,
+      );
+      notifyListeners();
+      return false;
+    }
+
+    if (paymentMethod == 'Kredit Tempo') {
+      final updatedReceivable = outlet.receivableBalanceIdr + totalAmount;
+      _outlets[outletIdx] = outlet.copyWith(
+        receivableBalanceIdr: updatedReceivable,
+      );
+      if (token != null && token.isNotEmpty && !_offlineSimulation) {
+        try {
+          await _supabaseService.updateOutletReceivable(
+            accessToken: token,
+            outletCode: outlet.code,
+            newReceivableIdr: updatedReceivable,
+          );
+        } catch (_) {}
+      }
+    }
+
+    await issueDeliveryOrder(
+      outletName: outlet.name,
+      district: outlet.district,
+      productSku: productSku,
+      qtyPacks: qtyPacks,
+      fleetPlate: 'BL-8821-HS',
+    );
+    return true;
+  }
+
+  /// Fase 5 Distribution & Finance: Record product return (bad stock / damaged
+  /// excise), move to Quarantine warehouse, and post Credit Note Auto-Journal.
+  Future<void> recordSalesReturn({
+    required String outletCode,
+    required String productSku,
+    required int qtyPacks,
+    required String reason,
+  }) async {
+    final outletIdx = _outlets.indexWhere((o) => o.code == outletCode);
+    final outlet = outletIdx >= 0 ? _outlets[outletIdx] : defaultOutlets.first;
+    final product = _products.firstWhere(
+      (p) => p.sku == productSku,
+      orElse: () => defaultProducts.first,
+    );
+    final creditNote = qtyPacks * product.wholesalePricePerPackIdr;
+    final ret = SalesReturnRecord(
+      returnCode: 'RET-LSM-${101 + _salesReturns.length}',
+      outletName: outlet.name,
+      district: outlet.district,
+      productSku: productSku,
+      qtyPacks: qtyPacks,
+      creditNoteIdr: creditNote,
+      reason: reason.trim(),
+    );
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        await _supabaseService.createSalesReturn(accessToken: token, ret: ret);
+      } catch (_) {}
+    }
+
+    _salesReturns = [ret, ..._salesReturns];
+
+    // Increment Quarantine Warehouse stock
+    final qIdx = _warehouses.indexWhere((w) => w.code == 'WH-LSM-RET');
+    if (qIdx >= 0) {
+      final newTotal = _warehouses[qIdx].totalPacks + qtyPacks;
+      _warehouses[qIdx] = _warehouses[qIdx].copyWith(
+        totalPacks: newTotal,
+        statusLabel: 'Retur ${ret.returnCode} ($qtyPacks bks)',
+      );
+    }
+
+    if (outletIdx >= 0 && outlet.receivableBalanceIdr > 0) {
+      final nextRec =
+          (outlet.receivableBalanceIdr - creditNote).clamp(0.0, double.infinity);
+      _outlets[outletIdx] = outlet.copyWith(receivableBalanceIdr: nextRec);
+    }
+
+    await _postAutoJournal(
+      description: 'Nota Kredit Retur ${ret.returnCode} (${outlet.name})',
+      sourceModule: 'distribution',
+      debitCode: '4101',
+      creditCode: '1201',
+      amountIdr: creditNote,
+    );
+
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Retur ${ret.returnCode} & Nota Kredit ${ret.formattedIdr} tercatat'
+          : 'Return ${ret.returnCode} & Credit Note ${ret.formattedIdr} posted',
+    );
+    notifyListeners();
+  }
+
+  /// Fase 5 Finance: Record AR payment via Kas / BSI / Bank Aceh Syariah and
+  /// automatically post a balanced Double-Entry Journal.
+  Future<void> recordArSettlement({
+    required String outletCode,
+    required String targetAccountCode,
+    required double amountIdr,
+  }) async {
+    final outletIdx = _outlets.indexWhere((o) => o.code == outletCode);
+    if (outletIdx < 0) return;
+    final outlet = _outlets[outletIdx];
+    final applied = amountIdr.clamp(0.0, outlet.receivableBalanceIdr);
+    if (applied <= 0) return;
+
+    final nextReceivable = outlet.receivableBalanceIdr - applied;
+    _outlets[outletIdx] = outlet.copyWith(
+      receivableBalanceIdr: nextReceivable,
+    );
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        await _supabaseService.updateOutletReceivable(
+          accessToken: token,
+          outletCode: outlet.code,
+          newReceivableIdr: nextReceivable,
+        );
+      } catch (_) {}
+    }
+
+    await _postAutoJournal(
+      description: 'Pelunasan Piutang ${outlet.name} via $targetAccountCode',
+      sourceModule: 'finance',
+      debitCode: targetAccountCode,
+      creditCode: '1201',
+      amountIdr: applied,
+    );
+
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Setoran ${formatRupiah(applied)} dari ${outlet.name} terjurnal'
+          : 'Settlement ${formatRupiah(applied)} from ${outlet.name} posted',
+    );
+    notifyListeners();
+  }
+
+  /// Submits public partner registration inquiry to Supabase `partner_applications`.
+  Future<void> submitPartnerInquiry({
+    required String storeName,
+    required String phone,
+    required String district,
+    String? picName,
+  }) async {
+    if (!_offlineSimulation) {
+      try {
+        await _supabaseService.submitPartnerApplication(
+          storeName: storeName,
+          phone: phone,
+          district: district,
+          picName: picName,
+        );
+      } catch (_) {}
+    }
+    triggerFeedback(
+      _language == AppLanguage.id
+          ? 'Pengajuan mitra $storeName ($district) terkirim'
+          : 'Partner application for $storeName ($district) submitted',
+    );
+  }
+
+  String exportFinancialSummaryCsv() {
+    final buf = StringBuffer()
+      ..writeln('Kode Akun,Nama Akun,Tipe,Institusi,Saldo (IDR)');
+    for (final a in _ledgerAccounts) {
+      buf.writeln(
+        '${a.accountCode},"${a.accountName}",${a.accountType},"${a.institutionHint}",${a.currentBalanceIdr.round()}',
+      );
+    }
+    return buf.toString();
+  }
+
+  Future<void> _postAutoJournal({
+    required String description,
+    required String sourceModule,
+    required String debitCode,
+    required String creditCode,
+    required double amountIdr,
+  }) async {
+    String nameOf(String code) => _ledgerAccounts
+        .firstWhere(
+          (a) => a.accountCode == code,
+          orElse: () => LedgerAccountRecord(
+            accountCode: code,
+            accountName: code,
+            accountType: 'asset',
+            institutionHint: '-',
+            currentBalanceIdr: 0,
+          ),
+        )
+        .accountName;
+
+    final entry = JournalEntryRecord(
+      referenceNo: 'JRN-2026-${(100 + _journalEntries.length).toString()}',
+      entryDate: DateTime.now().toIso8601String().split('T').first,
+      description: description,
+      sourceModule: sourceModule,
+      lines: [
+        JournalLineRecord(
+          accountCode: debitCode,
+          accountName: nameOf(debitCode),
+          debitIdr: amountIdr,
+          creditIdr: 0,
+        ),
+        JournalLineRecord(
+          accountCode: creditCode,
+          accountName: nameOf(creditCode),
+          debitIdr: 0,
+          creditIdr: amountIdr,
+        ),
+      ],
+    );
+
+    // Update local balances & optionally persist to Supabase
+    _ledgerAccounts = _ledgerAccounts.map((acc) {
+      if (acc.accountCode == debitCode) {
+        final delta =
+            (acc.accountType == 'asset' || acc.accountType == 'expense')
+                ? amountIdr
+                : -amountIdr;
+        return acc.copyWith(currentBalanceIdr: acc.currentBalanceIdr + delta);
+      }
+      if (acc.accountCode == creditCode) {
+        final delta =
+            (acc.accountType == 'asset' || acc.accountType == 'expense')
+                ? -amountIdr
+                : amountIdr;
+        return acc.copyWith(currentBalanceIdr: acc.currentBalanceIdr + delta);
+      }
+      return acc;
+    }).toList();
+
+    _journalEntries = [entry, ..._journalEntries];
+
+    final token = _accessToken;
+    if (token != null && token.isNotEmpty && !_offlineSimulation) {
+      try {
+        await _supabaseService.postBalancedJournal(
+          accessToken: token,
+          entry: entry,
+        );
+      } catch (_) {}
+    }
   }
 
   void login({
@@ -858,6 +1387,11 @@ class AppUiController extends ChangeNotifier {
     _batches = List.of(defaultBatches);
     _shipments = List.of(defaultSampleShipments);
     _fleetExpenses = List.of(defaultFleetExpenses);
+    _outlets = List.of(defaultOutlets);
+    _salesOrders = List.of(defaultSalesOrders);
+    _salesReturns = const [];
+    _ledgerAccounts = List.of(defaultLedgerAccounts);
+    _journalEntries = List.of(defaultJournalEntries);
     _islandMode = DynamicIslandMode.liveActivity;
     notifyListeners();
   }

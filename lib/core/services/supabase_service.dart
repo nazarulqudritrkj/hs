@@ -299,6 +299,232 @@ class LogisticsSnapshot {
   final List<FleetExpenseRecord> fleetExpenses;
 }
 
+class OutletRecord {
+  const OutletRecord({
+    required this.code,
+    required this.name,
+    required this.tier,
+    required this.district,
+    required this.phone,
+    required this.creditLimitIdr,
+    required this.receivableBalanceIdr,
+    this.agingBucket = '0-7 Hari',
+  });
+
+  factory OutletRecord.fromJson(Map<String, dynamic> json) {
+    return OutletRecord(
+      code: (json['code'] as String?) ?? '-',
+      name: (json['name'] as String?) ?? '-',
+      tier: (json['tier'] as String?) ?? 'Toko Ritel',
+      district: (json['district'] as String?) ?? 'Banda Sakti',
+      phone: (json['phone'] as String?) ?? '-',
+      creditLimitIdr: (json['credit_limit_idr'] as num?)?.toDouble() ?? 25000000,
+      receivableBalanceIdr:
+          (json['receivable_balance_idr'] as num?)?.toDouble() ?? 0,
+      agingBucket: (json['aging_bucket'] as String?) ?? '0-7 Hari',
+    );
+  }
+
+  final String code;
+  final String name;
+  final String tier;
+  final String district;
+  final String phone;
+  final double creditLimitIdr;
+  final double receivableBalanceIdr;
+  final String agingBucket;
+
+  double get creditUtilization => creditLimitIdr <= 0
+      ? 0.0
+      : (receivableBalanceIdr / creditLimitIdr).clamp(0.0, 1.0);
+
+  OutletRecord copyWith({
+    double? receivableBalanceIdr,
+    String? agingBucket,
+  }) {
+    return OutletRecord(
+      code: code,
+      name: name,
+      tier: tier,
+      district: district,
+      phone: phone,
+      creditLimitIdr: creditLimitIdr,
+      receivableBalanceIdr: receivableBalanceIdr ?? this.receivableBalanceIdr,
+      agingBucket: agingBucket ?? this.agingBucket,
+    );
+  }
+}
+
+class SalesOrderRecord {
+  const SalesOrderRecord({
+    required this.code,
+    required this.outletCode,
+    required this.outletName,
+    required this.district,
+    required this.productSku,
+    required this.qtyPacks,
+    required this.bonusPacks,
+    required this.totalAmountIdr,
+    required this.paymentMethod,
+    required this.approvalStatus,
+  });
+
+  factory SalesOrderRecord.fromJson(Map<String, dynamic> json) {
+    return SalesOrderRecord(
+      code: (json['code'] as String?) ?? '-',
+      outletCode: (json['outlet_code'] as String?) ?? '',
+      outletName: (json['outlet_name'] as String?) ?? '-',
+      district: (json['district'] as String?) ?? 'Banda Sakti',
+      productSku: (json['product_sku'] as String?) ?? 'HS-FB-16',
+      qtyPacks: (json['qty_packs'] as num?)?.toInt() ?? 0,
+      bonusPacks: (json['bonus_packs'] as num?)?.toInt() ?? 0,
+      totalAmountIdr: (json['total_amount_idr'] as num?)?.toDouble() ?? 0,
+      paymentMethod: (json['payment_method'] as String?) ?? 'Kredit Tempo',
+      approvalStatus: (json['approval_status'] as String?) ?? 'approved',
+    );
+  }
+
+  final String code;
+  final String outletCode;
+  final String outletName;
+  final String district;
+  final String productSku;
+  final int qtyPacks;
+  final int bonusPacks;
+  final double totalAmountIdr;
+  final String paymentMethod;
+  final String approvalStatus;
+
+  String get formattedIdr => formatRupiah(totalAmountIdr);
+}
+
+class SalesReturnRecord {
+  const SalesReturnRecord({
+    required this.returnCode,
+    required this.outletName,
+    required this.district,
+    required this.productSku,
+    required this.qtyPacks,
+    required this.creditNoteIdr,
+    required this.reason,
+  });
+
+  factory SalesReturnRecord.fromJson(Map<String, dynamic> json) {
+    return SalesReturnRecord(
+      returnCode: (json['return_code'] as String?) ?? '-',
+      outletName: (json['outlet_name'] as String?) ?? '-',
+      district: (json['district'] as String?) ?? 'Banda Sakti',
+      productSku: (json['product_sku'] as String?) ?? 'HS-FB-16',
+      qtyPacks: (json['qty_packs'] as num?)?.toInt() ?? 0,
+      creditNoteIdr: (json['credit_note_idr'] as num?)?.toDouble() ?? 0,
+      reason: (json['reason'] as String?) ?? '-',
+    );
+  }
+
+  final String returnCode;
+  final String outletName;
+  final String district;
+  final String productSku;
+  final int qtyPacks;
+  final double creditNoteIdr;
+  final String reason;
+
+  String get formattedIdr => formatRupiah(creditNoteIdr);
+}
+
+class LedgerAccountRecord {
+  const LedgerAccountRecord({
+    required this.accountCode,
+    required this.accountName,
+    required this.accountType,
+    required this.institutionHint,
+    required this.currentBalanceIdr,
+  });
+
+  factory LedgerAccountRecord.fromJson(Map<String, dynamic> json) {
+    return LedgerAccountRecord(
+      accountCode: (json['account_code'] as String?) ?? '-',
+      accountName: (json['account_name'] as String?) ?? '-',
+      accountType: (json['account_type'] as String?) ?? 'asset',
+      institutionHint: (json['institution_hint'] as String?) ?? '-',
+      currentBalanceIdr:
+          (json['current_balance_idr'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  final String accountCode;
+  final String accountName;
+  final String accountType;
+  final String institutionHint;
+  final double currentBalanceIdr;
+
+  String get formattedIdr => formatRupiah(currentBalanceIdr);
+
+  LedgerAccountRecord copyWith({double? currentBalanceIdr}) {
+    return LedgerAccountRecord(
+      accountCode: accountCode,
+      accountName: accountName,
+      accountType: accountType,
+      institutionHint: institutionHint,
+      currentBalanceIdr: currentBalanceIdr ?? this.currentBalanceIdr,
+    );
+  }
+}
+
+class JournalLineRecord {
+  const JournalLineRecord({
+    required this.accountCode,
+    required this.accountName,
+    required this.debitIdr,
+    required this.creditIdr,
+  });
+
+  final String accountCode;
+  final String accountName;
+  final double debitIdr;
+  final double creditIdr;
+}
+
+class JournalEntryRecord {
+  const JournalEntryRecord({
+    required this.referenceNo,
+    required this.entryDate,
+    required this.description,
+    required this.sourceModule,
+    required this.lines,
+  });
+
+  final String referenceNo;
+  final String entryDate;
+  final String description;
+  final String sourceModule;
+  final List<JournalLineRecord> lines;
+
+  double get totalDebit =>
+      lines.fold<double>(0, (sum, line) => sum + line.debitIdr);
+
+  double get totalCredit =>
+      lines.fold<double>(0, (sum, line) => sum + line.creditIdr);
+
+  bool get isBalanced => (totalDebit - totalCredit).abs() < 0.01;
+}
+
+class DistributionFinanceSnapshot {
+  const DistributionFinanceSnapshot({
+    required this.outlets,
+    required this.salesOrders,
+    required this.salesReturns,
+    required this.ledgerAccounts,
+    required this.journalEntries,
+  });
+
+  final List<OutletRecord> outlets;
+  final List<SalesOrderRecord> salesOrders;
+  final List<SalesReturnRecord> salesReturns;
+  final List<LedgerAccountRecord> ledgerAccounts;
+  final List<JournalEntryRecord> journalEntries;
+}
+
 /// Lightweight Supabase Auth + PostgREST client for Rokok HS Lhokseumawe.
 class SupabaseService {
   SupabaseService({http.Client? client}) : _client = client ?? http.Client();
@@ -707,6 +933,247 @@ class SupabaseService {
       notes: notes.trim(),
       recordedAt: DateTime.now().toUtc().toIso8601String(),
     );
+  }
+
+  Future<DistributionFinanceSnapshot> fetchDistributionAndFinanceSnapshot({
+    required String accessToken,
+  }) async {
+    final results = await Future.wait([
+      _getList('outlets?select=*&order=code.asc', accessToken: accessToken),
+      _getList(
+        'sales_orders?select=*&order=created_at.desc',
+        accessToken: accessToken,
+      ),
+      _getList(
+        'sales_returns?select=*&order=created_at.desc',
+        accessToken: accessToken,
+      ),
+      _getList(
+        'ledger_accounts?select=*&order=account_code.asc',
+        accessToken: accessToken,
+      ),
+      _getList(
+        'journal_entries?select=*,journal_lines(*)&order=created_at.desc&limit=25',
+        accessToken: accessToken,
+      ),
+    ]);
+
+    final accounts = results[3].map(LedgerAccountRecord.fromJson).toList();
+    final accountNameMap = {
+      for (final a in accounts) a.accountCode: a.accountName,
+    };
+
+    final journals = results[4].map((j) {
+      final rawLines = (j['journal_lines'] as List<dynamic>?) ?? const [];
+      final lines = rawLines.whereType<Map<dynamic, dynamic>>().map((l) {
+        final code = (l['account_code'] as String?) ?? '-';
+        return JournalLineRecord(
+          accountCode: code,
+          accountName: accountNameMap[code] ?? code,
+          debitIdr: (l['debit_idr'] as num?)?.toDouble() ?? 0,
+          creditIdr: (l['credit_idr'] as num?)?.toDouble() ?? 0,
+        );
+      }).toList();
+
+      return JournalEntryRecord(
+        referenceNo: (j['reference_no'] as String?) ?? '-',
+        entryDate: (j['entry_date'] as String?) ?? '',
+        description: (j['description'] as String?) ?? '-',
+        sourceModule: (j['source_module'] as String?) ?? 'finance',
+        lines: lines,
+      );
+    }).toList();
+
+    return DistributionFinanceSnapshot(
+      outlets: results[0].map(OutletRecord.fromJson).toList(),
+      salesOrders: results[1].map(SalesOrderRecord.fromJson).toList(),
+      salesReturns: results[2].map(SalesReturnRecord.fromJson).toList(),
+      ledgerAccounts: accounts,
+      journalEntries: journals,
+    );
+  }
+
+  Future<void> createSalesOrder({
+    required String accessToken,
+    required SalesOrderRecord order,
+  }) async {
+    final uri = Uri.parse('${_restRoot}sales_orders');
+    final res = await _client
+        .post(
+          uri,
+          headers: _baseHeaders(accessToken: accessToken),
+          body: jsonEncode({
+            'code': order.code,
+            'outlet_code': order.outletCode.isEmpty ? null : order.outletCode,
+            'outlet_name': order.outletName,
+            'district': order.district,
+            'product_sku': order.productSku,
+            'qty_packs': order.qtyPacks,
+            'bonus_packs': order.bonusPacks,
+            'total_amount_idr': order.totalAmountIdr,
+            'payment_method': order.paymentMethod,
+            'approval_status': order.approvalStatus,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw SupabaseException(
+        'Gagal menyimpan Sales Order (${res.statusCode})',
+        statusCode: res.statusCode,
+      );
+    }
+  }
+
+  Future<void> updateOutletReceivable({
+    required String accessToken,
+    required String outletCode,
+    required double newReceivableIdr,
+  }) async {
+    final uri = Uri.parse('${_restRoot}outlets?code=eq.$outletCode');
+    final res = await _client
+        .patch(
+          uri,
+          headers: _baseHeaders(accessToken: accessToken),
+          body: jsonEncode({
+            'receivable_balance_idr': newReceivableIdr,
+            'aging_bucket': newReceivableIdr <= 0 ? '0-7 Hari' : '0-7 Hari',
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw SupabaseException(
+        'Gagal memperbarui piutang outlet (${res.statusCode})',
+        statusCode: res.statusCode,
+      );
+    }
+  }
+
+  Future<void> createSalesReturn({
+    required String accessToken,
+    required SalesReturnRecord ret,
+  }) async {
+    final uri = Uri.parse('${_restRoot}sales_returns');
+    final res = await _client
+        .post(
+          uri,
+          headers: _baseHeaders(accessToken: accessToken),
+          body: jsonEncode({
+            'return_code': ret.returnCode,
+            'outlet_name': ret.outletName,
+            'district': ret.district,
+            'product_sku': ret.productSku,
+            'qty_packs': ret.qtyPacks,
+            'credit_note_idr': ret.creditNoteIdr,
+            'reason': ret.reason,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw SupabaseException(
+        'Gagal menyimpan retur (${res.statusCode})',
+        statusCode: res.statusCode,
+      );
+    }
+  }
+
+  Future<void> updateLedgerAccountBalance({
+    required String accessToken,
+    required String accountCode,
+    required double newBalanceIdr,
+  }) async {
+    final uri =
+        Uri.parse('${_restRoot}ledger_accounts?account_code=eq.$accountCode');
+    final res = await _client
+        .patch(
+          uri,
+          headers: _baseHeaders(accessToken: accessToken),
+          body: jsonEncode({'current_balance_idr': newBalanceIdr}),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw SupabaseException(
+        'Gagal memperbarui saldo akun $accountCode (${res.statusCode})',
+        statusCode: res.statusCode,
+      );
+    }
+  }
+
+  Future<void> postBalancedJournal({
+    required String accessToken,
+    required JournalEntryRecord entry,
+  }) async {
+    if (!entry.isBalanced) {
+      throw const SupabaseException('Jurnal tidak seimbang: Debet != Kredit');
+    }
+    final uri = Uri.parse('${_restRoot}journal_entries');
+    final res = await _client
+        .post(
+          uri,
+          headers: _baseHeaders(accessToken: accessToken, preferReturn: true),
+          body: jsonEncode({
+            'reference_no': entry.referenceNo,
+            'entry_date': entry.entryDate,
+            'description': entry.description,
+            'source_module': entry.sourceModule,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw SupabaseException(
+        'Gagal mencatat jurnal (${res.statusCode})',
+        statusCode: res.statusCode,
+      );
+    }
+
+    final decoded = jsonDecode(res.body);
+    if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
+      final journalId = (decoded.first as Map)['id']?.toString();
+      if (journalId != null && journalId.isNotEmpty) {
+        final linesUri = Uri.parse('${_restRoot}journal_lines');
+        await _client
+            .post(
+              linesUri,
+              headers: _baseHeaders(accessToken: accessToken),
+              body: jsonEncode([
+                for (final l in entry.lines)
+                  {
+                    'journal_id': journalId,
+                    'account_code': l.accountCode,
+                    'debit_idr': l.debitIdr,
+                    'credit_idr': l.creditIdr,
+                  },
+              ]),
+            )
+            .timeout(const Duration(seconds: 10));
+      }
+    }
+  }
+
+  Future<void> submitPartnerApplication({
+    required String storeName,
+    required String phone,
+    required String district,
+    String? picName,
+  }) async {
+    final uri = Uri.parse('${_restRoot}partner_applications');
+    final res = await _client
+        .post(
+          uri,
+          headers: _baseHeaders(),
+          body: jsonEncode({
+            'store_name': storeName.trim(),
+            'pic_name': ?picName?.trim(),
+            'phone': phone.trim(),
+            'district': district,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw SupabaseException(
+        'Gagal mengirim pengajuan mitra (${res.statusCode})',
+        statusCode: res.statusCode,
+      );
+    }
   }
 
   Future<List<Map<String, dynamic>>> _getList(

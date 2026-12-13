@@ -15,8 +15,8 @@ flutter test
 flutter run -d chrome
 ```
 
-## Setup Database Supabase & Akun Dummy
-1. Jalankan [supabase/migrations/001_rokok_hs_schema_and_seed.sql](supabase/migrations/001_rokok_hs_schema_and_seed.sql) di **Supabase SQL Editor**.
+## Setup Database Supabase & Akun Dummy (All-in-One)
+1. Jalankan **1 file SQL terpadu** [supabase/migrations/001_rokok_hs_final_all_in_one.sql](supabase/migrations/001_rokok_hs_final_all_in_one.sql) di **Supabase SQL Editor** (sudah mencakup seluruh tabel Distribusi, Logistik WMS/FEFO, Keuangan PSAK, RLS, Storage POD, dan data dummy Kota Lhokseumawe).
 2. Jalankan skrip pembuatan 6 akun dummy dengan Secret Key melalui environment variable:
    ```powershell
    $env:SUPABASE_URL = "https://vliiessqhibopoxhweff.supabase.co"

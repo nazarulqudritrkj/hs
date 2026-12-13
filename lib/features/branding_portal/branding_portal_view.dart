@@ -240,15 +240,17 @@ class _BrandingPortalViewState extends State<BrandingPortalView> {
                     ),
                     const SizedBox(height: 16),
                     FilledButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
                         if (_formKey.currentState?.validate() ?? false) {
-                          controller.triggerFeedback(
-                            isId
-                                ? 'Pengajuan mitra ${_nameCtrl.text.trim()} ($_selectedDistrict) terkirim'
-                                : 'Partner request for ${_nameCtrl.text.trim()} submitted',
-                          );
+                          final storeName = _nameCtrl.text.trim();
+                          final phone = _phoneCtrl.text.trim();
                           _nameCtrl.clear();
                           _phoneCtrl.clear();
+                          await controller.submitPartnerInquiry(
+                            storeName: storeName,
+                            phone: phone,
+                            district: _selectedDistrict,
+                          );
                         }
                       },
                       icon: const Icon(Icons.send_rounded),

@@ -324,23 +324,23 @@ Sebelum sistem dinyatakan siap produksi, setiap rilis wajib lolos *Quality Gate*
 
 ## 11. Integrasi Database Supabase, Akun Dummy Uji Coba & Kelanjutan Fase SDLC
 
-### 11.1 Status Kemajuan Implementasi Saat Ini
+### 11.1 Status Kemajuan Implementasi Saat Ini (Versi Final Terintegrasi)
 
 | Tahap / Fase | Status | Ringkasan Hasil yang Telah Diselesaikan |
 | :--- | :--- | :--- |
 | **Fase 1 & Fase 2** (Desain & Arsitektur UI/UX) | **Selesai** | Sistem tema terang terkunci, arsitektur responsif 4 *breakpoint* (Mobile, Tablet, Desktop, Wide), navigasi keyboard, dukungan pembaca layar, serta penskalaan teks hingga 150%–200%. |
-| **Fase 3** (Portal Publik, Auth & Integrasi Supabase) | **Selesai** | *Landing Page* korporasi (Sejarah, Visi/Misi, Katalog 21+, FAQ, Pratinjau Telemetri), halaman Login & Registrasi terhubung ke Supabase Auth (`/auth/v1/`) dan PostgREST (`/rest/v1/`), skema PostgreSQL + RLS (`001_rokok_hs_schema_and_seed.sql`), serta skrip provisi 6 akun dummy. |
-| **Fase 4** (Modul Logistik, Gudang WMS & Armada) | **Selesai** | Implementasi penuh manajemen gudang multi-lokasi (`WH-LSM-MAIN`, `VAN-BL8821`, `WH-LSM-RET`), penerimaan & mutasi batch pita cukai **FEFO** (`inventory_batches`), penerbitan Surat Jalan (`delivery_orders`), verifikasi **Proof of Delivery (POD)** digital beserta GPS, serta pencatatan biaya operasional armada (`fleet_expenses` & migrasi `002_fase4_logistics_wms_pod.sql`). |
-| **Fase 5** (Distribusi & Integrasi Auto-Jurnal Keuangan) | **Tahap Selanjutnya** | Implementasi *Sales Order* (SO), kontrol batas kredit outlet otomatis, retur barang, mesin **Auto-Jurnal** berimbang (`journal_entries` & `journal_lines`), *Aging AR*, serta rekonsiliasi bank BSI & Bank Aceh Syariah. |
-| **Fase 6 – Fase 8** | **Terjadwal** | Pengujian standar internasional (ISO/IEC/IEEE 29119) & audit keamanan OWASP ASVS, migrasi saldo awal + UAT lapangan Kota Lhokseumawe, dan rilis produksi. |
+| **Fase 3** (Portal Publik, Auth & Integrasi Supabase) | **Selesai** | *Landing Page* korporasi (Sejarah, Visi/Misi, Katalog 21+, FAQ, Pratinjau Telemetri), halaman Login & Registrasi terhubung ke Supabase Auth (`/auth/v1/`) dan PostgREST (`/rest/v1/`), serta skrip provisi 6 akun dummy. |
+| **Fase 4** (Modul Logistik, Gudang WMS & Armada) | **Selesai** | Manajemen gudang multi-lokasi (`WH-LSM-MAIN`, `VAN-BL8821`, `WH-LSM-RET`), penerimaan & mutasi batch pita cukai **FEFO** (`inventory_batches`), Surat Jalan (`delivery_orders`), verifikasi **POD** digital + GPS, serta biaya operasional armada (`fleet_expenses`). |
+| **Fase 5** (Distribusi & Auto-Jurnal Keuangan) | **Selesai** | Jaringan outlet Lhokseumawe + kontrol batas kredit otomatis (`sales_orders`), promo bonus slop, retur barang (`sales_returns`), mesin **Auto-Jurnal** berimbang (`journal_entries`/`journal_lines`), *Aging AR*, pelunasan BSI/Bank Aceh Syariah, laporan Laba Rugi & Neraca PSAK, serta ekspor CSV. |
+| **Database Terpadu (All-in-One)** | **Selesai** | Seluruh skema SQL, RLS, *storage bucket* POD, dan data dummy percobaan disatukan ke dalam **1 file final**: `supabase/migrations/001_rokok_hs_final_all_in_one.sql`. |
+| **Fase 6 – Fase 8** (QA, UAT Lapangan & Go-Live) | **Tahap Selanjutnya** | Audit penetrasi OWASP lanjutan, *User Acceptance Testing* (UAT) bersama tim lapangan Lhokseumawe, migrasi saldo awal (*cutover*), dan pemeliharaan produksi. |
 
 ### 11.2 Selesai Tahap Ini Akan Melanjutkan ke Fase Mana?
 
-Setelah **Fase 4 (Modul Logistik, Gudang WMS, FEFO, Surat Jalan & POD)** selesai, pengembangan **langsung melanjutkan ke Fase 5 (Minggu 10–12 | Sprint 5–6): Modul Distribusi & Integrasi Auto-Jurnal Keuangan (PSAK/IFRS)**, dengan fokus pekerjaan:
-1. **Sales Order & Kontrol Batas Kredit (`sales_orders` & `outlets`):** Validasi otomatis *credit limit* dan faktur tertunggak sebelum SO disetujui menuju proses *picking* gudang.
-2. **Mesin Auto-Jurnal Berimbang (`journal_entries` & `journal_lines`):** Menghubungkan setiap Surat Jalan berstatus POD terverifikasi langsung menjadi jurnal `Debet Piutang Usaha` & `HPP` / `Kredit Penjualan` & `Persediaan`, serta setoran ke `Kas / Bank BSI / Bank Aceh Syariah`.
-3. **Manajemen Piutang (*Aging AR*) & Retur Barang:** Jadwal umur piutang (0–7, 8–14, 15–30, >30 hari), nota kredit retur rusak pita cukai, dan laporan Neraca, Laba Rugi, serta Arus Kas.
-4. **Persiapan Transisi ke Fase 6:** Pengujian integrasi menyeluruh, audit keamanan OWASP Top 10, dan uji beban sebelum UAT lapangan di Kota Lhokseumawe.
+Dengan selesainya **Versi Final Terintegrasi (Fase 1–5 + Database All-in-One + GitHub Pages CI/CD)**, tahap berikutnya langsung berfokus pada **Fase 6 & Fase 7 (Uji Kelayakan Lapangan / UAT di Kota Lhokseumawe, Cutover Saldo Awal Stok & Piutang, serta Peluncuran Produksi Penuh)**:
+1. **Validasi UAT Lapangan:** Pengujian langsung oleh Owner, Manajer Keuangan, Admin Gudang, Sales Kanvas, dan Driver menggunakan 6 akun dummy uji coba dan data nyata cabang Lhokseumawe.
+2. **Cutover & Migrasi Saldo Awal:** Memasukkan hasil *stock opname* fisik gudang, saldo awal piutang mitra per kecamatan, dan saldo awal kas/rekening BSI & Bank Aceh Syariah.
+3. **Go-Live & Monitoring (Fase 8):** Mengaktifkan rotasi kunci rahasia produksi dan pemantauan operasional harian cabang.
 
 ### 11.3 Konfigurasi Endpoint & Kebijakan Keamanan Kunci Supabase
 
@@ -349,10 +349,10 @@ Setelah **Fase 4 (Modul Logistik, Gudang WMS, FEFO, Surat Jalan & POD)** selesai
 - **Publishable Key (Client-Safe):** Dikonfigurasi di `lib/core/config/supabase_config.dart` untuk Flutter Web dan tunduk pada kebijakan **Row-Level Security (RLS)** PostgreSQL.
 - **Secret Key (`SUPABASE_SECRET_KEY`):** **Dilarang keras** dimasukkan ke kode sumber frontend (`lib/`) atau di-commit ke Git. Hanya digunakan melalui *environment variable* saat menjalankan skrip administrasi sisi server (`scripts/provision_dummy_users.ps1`) atau *Edge Functions*. Disarankan melakukan rotasi Secret Key di dashboard Supabase apabila kunci pernah dibagikan melalui log/percakapan.
 
-### 11.4 Cara Menjalankan Skema Database & Skrip Akun Dummy
+### 11.4 Cara Menjalankan Skema Database All-in-One & Skrip Akun Dummy
 
-1. **Jalankan Skema & Data Awal di Supabase SQL Editor:**
-   Salin seluruh isi `supabase/migrations/001_rokok_hs_schema_and_seed.sql` ke **Supabase Dashboard → SQL Editor → New Query**, lalu klik **Run**. Skrip ini membuat tabel `districts`, `profiles`, `products`, `warehouses`, `inventory_batches`, `outlets`, `delivery_orders`, `partner_applications`, `ledger_accounts`, `journal_entries`, `journal_lines`, mengaktifkan RLS, membuat *trigger* profil otomatis, dan mengisi data awal Lhokseumawe.
+1. **Jalankan 1 File SQL Terpadu di Supabase SQL Editor:**
+   Salin seluruh isi `supabase/migrations/001_rokok_hs_final_all_in_one.sql` ke **Supabase Dashboard → SQL Editor → New Query**, lalu klik **Run**. File tunggal ini otomatis menyiapkan seluruh tabel (Distribusi, Logistik, Keuangan), RLS, trigger profil, *bucket* `pod-photos`, serta seluruh data dummy percobaan Kota Lhokseumawe.
 2. **Jalankan Skrip Pembuatan 6 Akun Dummy via PowerShell:**
    ```powershell
    $env:SUPABASE_URL = "https://vliiessqhibopoxhweff.supabase.co"

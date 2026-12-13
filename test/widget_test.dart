@@ -78,6 +78,13 @@ SupabaseService _buildMockSupabaseService({bool failAuth = false}) {
     if (path.endsWith('/rest/v1/fleet_expenses')) {
       return http.Response('[]', 200);
     }
+    if (path.endsWith('/rest/v1/outlets') ||
+        path.endsWith('/rest/v1/sales_orders') ||
+        path.endsWith('/rest/v1/sales_returns') ||
+        path.endsWith('/rest/v1/ledger_accounts') ||
+        path.endsWith('/rest/v1/journal_entries')) {
+      return http.Response('[]', 200);
+    }
     if (path.endsWith('/rest/v1/delivery_orders')) {
       if (request.method == 'POST') {
         return http.Response(request.body, 201);
@@ -539,6 +546,97 @@ void main() {
       expect(find.text('Rp 250.000'), findsOneWidget);
 
       // Verify responsive mobile layout of LogisticsView
+      await pumpAtSize(tester, const Size(390, 844), controller: controller);
+      expect(tester.takeException(), isNull);
+
+      await tester.pump(const Duration(seconds: 4));
+
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Fase 5 Distribution & Finance support Credit Limit Guard, Returns, AR Settlement & Balanced Auto-Journals',
+    (tester) async {
+      final controller = AppUiController(
+        initialAuthenticated: true,
+        ambientAnimationsEnabled: false,
+      );
+      addTearDown(controller.dispose);
+
+      // 1. Open DistributionView and verify Outlets & Credit Limit Guard
+      controller.selectModule(AppModule.distribution);
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+      expect(
+        find.text('Distribusi, Sales Kanvas & Kontrol Kredit'),
+        findsOneWidget,
+      );
+      expect(find.text('UD Sejahtera Mandiri'), findsOneWidget);
+
+      // Credit limit hold test: Kios Simpang Blang has 12.6M / 15M limit
+      final blocked = await controller.createSalesOrder(
+        outletCode: 'OUT-BM-04',
+        productSku: 'HS-FB-16',
+        qtyPacks: 200, // 4.8M -> exceeds 15M limit
+        paymentMethod: 'Kredit Tempo',
+      );
+      expect(blocked, isFalse);
+
+      // Approved Sales Order with promo bonus (+10 packs per 1000)
+      final approved = await controller.createSalesOrder(
+        outletCode: 'OUT-BS-01',
+        productSku: 'HS-FB-16',
+        qtyPacks: 1000,
+        paymentMethod: 'Transfer BSI',
+      );
+      expect(approved, isTrue);
+      expect(controller.salesOrders.first.bonusPacks, 10);
+
+      // Record Sales Return & verify Credit Note Auto-Journal
+      final prevJournalCount = controller.journalEntries.length;
+      await controller.recordSalesReturn(
+        outletCode: 'OUT-MD-02',
+        productSku: 'HS-FB-16',
+        qtyPacks: 20,
+        reason: 'Rusak pita cukai',
+      );
+      expect(controller.salesReturns.length, 1);
+      expect(controller.journalEntries.length, prevJournalCount + 1);
+      expect(controller.journalEntries.first.isBalanced, isTrue);
+
+      // 2. Open FinanceView and test AR Settlement & P&L / Balance Sheet tabs
+      controller.selectModule(AppModule.finance);
+      await pumpAtSize(tester, const Size(1280, 800), controller: controller);
+      expect(
+        find.text('Keuangan, Rekonsiliasi Syariah & Auto-Jurnal'),
+        findsOneWidget,
+      );
+
+      await controller.recordArSettlement(
+        outletCode: 'OUT-MS-03',
+        targetAccountCode: '1102',
+        amountIdr: 5000000,
+      );
+      await tester.pumpAndSettle();
+      expect(controller.journalEntries.first.isBalanced, isTrue);
+
+      // Switch to P&L & Balance Sheet tab
+      final plTab = find.text('Laba Rugi & Neraca (PSAK)');
+      await tester.ensureVisible(plTab);
+      await tester.pumpAndSettle();
+      await tester.tap(plTab);
+      await tester.pumpAndSettle();
+      expect(find.text('Laba Operasional Bersih'), findsOneWidget);
+
+      // Verify CSV export contains BSI & Bank Aceh Syariah
+      final csv = controller.exportFinancialSummaryCsv();
+      expect(csv, contains('Bank Syariah Indonesia (BSI)'));
+      expect(csv, contains('Bank Aceh Syariah'));
+
+      // Verify responsive mobile layout
       await pumpAtSize(tester, const Size(390, 844), controller: controller);
       expect(tester.takeException(), isNull);
 
