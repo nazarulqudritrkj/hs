@@ -329,7 +329,7 @@ Sebelum sistem dinyatakan siap produksi, setiap rilis wajib lolos *Quality Gate*
 | Tahap / Fase | Status | Ringkasan Hasil yang Telah Diselesaikan |
 | :--- | :--- | :--- |
 | **Fase 1 & Fase 2** (Desain & Arsitektur UI/UX) | **Selesai** | Sistem tema terang terkunci, arsitektur responsif 4 *breakpoint* (Mobile, Tablet, Desktop, Wide), navigasi keyboard, dukungan pembaca layar, serta penskalaan teks hingga 150%–200%. |
-| **Fase 3** (Portal Publik, Auth & Integrasi Supabase) | **Selesai** | *Landing Page* korporasi (Sejarah, Visi/Misi, Katalog 21+, FAQ, Pratinjau Telemetri), halaman Login & Registrasi terhubung ke Supabase Auth (`/auth/v1/`) dan PostgREST (`/rest/v1/`), serta skrip provisi 6 akun dummy. |
+| **Fase 3** (Portal Publik, Auth & Integrasi Supabase) | **Selesai** | *Landing Page* korporasi berkelas Unilever (narasi *Rokok HS — Berani Kita Beda*, Sejarah, Visi/Misi, Katalog 21+, FAQ, pilar korporasi), halaman Login & Registrasi terhubung ke Supabase Auth (`/auth/v1/`) dan PostgREST (`/rest/v1/`), serta *seed* 6 akun dummy. |
 | **Fase 4** (Modul Logistik, Gudang WMS & Armada) | **Selesai** | Manajemen gudang multi-lokasi (`WH-LSM-MAIN`, `VAN-BL8821`, `WH-LSM-RET`), penerimaan & mutasi batch pita cukai **FEFO** (`inventory_batches`), Surat Jalan (`delivery_orders`), verifikasi **POD** digital + GPS, serta biaya operasional armada (`fleet_expenses`). |
 | **Fase 5** (Distribusi & Auto-Jurnal Keuangan) | **Selesai** | Jaringan outlet Lhokseumawe + kontrol batas kredit otomatis (`sales_orders`), promo bonus slop, retur barang (`sales_returns`), mesin **Auto-Jurnal** berimbang (`journal_entries`/`journal_lines`), *Aging AR*, pelunasan BSI/Bank Aceh Syariah, laporan Laba Rugi & Neraca PSAK, serta ekspor CSV. |
 | **Database Terpadu (All-in-One)** | **Selesai** | Seluruh skema SQL, RLS, *storage bucket* POD, dan data dummy percobaan disatukan ke dalam **1 file final**: `supabase/migrations/001_rokok_hs_final_all_in_one.sql`. |
@@ -472,5 +472,31 @@ Untuk tingkat korporasi (*Unilever-grade Web Architecture*), selain path routing
 | **3** | `lib/app/router/hs_router_delegate.dart` & `lib/main.dart` | Migrasikan `MaterialApp(home: ...)` ke `MaterialApp.router(...)` + `Title` dinamis + sinkronisasi scroll-anchor & Auth Guard (`?redirect=`). | Klik nav bar langsung mengubah URL `/hs/...`; tombol Back/Forward browser berfungsi normal. |
 | **4** | `lib/features/landing/landing_portal_page.dart` & `lib/core/widgets/adaptive_shell.dart` | Pastikan setiap klik menu atas, CTA, tab ERP, dan `DynamicIslandBar` memanggil navigasi rute resmi. | Tidak ada transisi halaman yang meninggalkan URL tertinggal di `/hs/`. |
 | **5** | `test/widget_test.dart` & `build/web` | Tambah *widget test* parsing & navigasi rute (public routes, auth guard redirect, module sync, 404 fallback) + uji `F5` refresh di sub-path GitHub Pages. | `flutter analyze` 0 isu, seluruh unit/widget test lulus, dan `https://nazarulqudritrkj.github.io/hs/beranda` terbuka mulus setelah deploy. |
+
+---
+
+## 13. Penyempurnaan Beranda Korporasi (*Unilever-Grade Corporate Brand Portal*)
+
+### 13.1 Pembersihan Elemen Teknis dari Halaman Publik
+
+Sesuai prinsip desain korporasi modern (setara situs perusahaan global seperti Unilever), halaman beranda publik (`/hs/beranda`) difokuskan murni pada **kekuatan identitas brand, kepercayaan korporasi, sejarah, visi/misi, etalase produk 21+, dan akses kemitraan**, tanpa mengekspos konsep atau metrik internal operasional ERP:
+
+- **Dihapus dari Beranda Publik:**
+  1. Widget **"Pratinjau Digital Live"** (tab `Kecamatan`, `Armada`, `Auto-Jurnal`, indikator `LIVE SYNC`, dan grafik persentase target).
+  2. Deretan kartu metrik teknis hero (**`Pelacakan Cukai / FEFO & Batch`**, **`Bungkus ↔ Slop ↔ Bal ↔ Karton`**, **`Keuangan Syariah`**, **`97.4% OTIF`**) serta label jargon teknis (`Audit Pita Cukai FEFO`, `Standar Akuntansi PSAK`) di bagian pembuka publik.
+- **Dipertahankan Tetap Lengkap di Workspace Terautentikasi (`/hs/ringkasan`, `/hs/distribusi`, `/hs/logistik`, `/hs/keuangan`):**
+  Seluruh modul operasional—WMS gudang multi-lokasi, konversi satuan, pelacakan batch cukai FEFO, Surat Jalan/POD GPS, dan pembukuan Auto-Jurnal BSI/Bank Aceh—berjalan penuh di dalam sistem ERP setelah pengguna login.
+
+### 13.2 Narasi Resmi "Rokok HS — Berani Kita Beda" & Pilar Korporasi
+
+Beranda publik kini menampilkan kartu sorotan editorial **`HsHeroBrandArtwork`** tanpa pemotongan sisi (*uncropped crest showcase*) dan 3 pilar nilai korporasi yang bersih:
+
+1. **Filosofi "Berani Kita Beda":**
+   *Bukan sekadar slogan—melainkan komitmen Rokok HS untuk tampil autentik dalam racikan tembakau dan cengkeh pilihan, konsisten menjaga mutu di setiap kemasan, serta membangun kemitraan usaha yang transparan dan berintegritas di Kota Lhokseumawe.*
+2. **Tiga Pilar Utama Perusahaan di Beranda:**
+   - **Karakter & Mutu Terjaga:** Racikan pilihan yang menjaga konsistensi cita rasa, aroma khas, dan standar kemasan terbaik.
+   - **Jaringan Resmi Lhokseumawe:** Mendukung agen dan toko mitra resmi di Banda Sakti, Muara Dua, Muara Satu, hingga Blang Mangat.
+   - **Tata Kelola Perusahaan Modern:** Didukung ekosistem perusahaan terintegrasi untuk menjamin transparansi layanan, kejelasan pasokan, dan keandalan kemitraan.
+
 
 

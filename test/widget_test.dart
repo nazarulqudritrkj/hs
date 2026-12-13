@@ -171,7 +171,7 @@ void main() {
   });
 
   testWidgets(
-    'Liquid Glass ambient animations and live telemetry tabs work smoothly',
+    'Liquid Glass ambient animations and corporate Berani Kita Beda showcase render smoothly',
     (tester) async {
       final controller = AppUiController(ambientAnimationsEnabled: true);
       addTearDown(controller.dispose);
@@ -184,15 +184,13 @@ void main() {
       );
 
       expect(find.byType(LiquidGlassBackground), findsOneWidget);
-      expect(find.byType(HighTechLivePulse), findsWidgets);
+      expect(find.byType(HsHeroBrandArtwork), findsOneWidget);
+      expect(find.text('BERANI KITA BEDA'), findsOneWidget);
+      expect(find.text('Karakter & Mutu Terjaga'), findsOneWidget);
 
-      await tester.tap(find.text('Armada'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Armada BL-8821-HS • Aktif'), findsOneWidget);
-
-      await tester.tap(find.text('Auto-Jurnal'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Buku Besar Seimbang 100%'), findsOneWidget);
+      // Technical telemetry & internal ERP jargon stay out of public landing
+      expect(find.text('Pratinjau Digital Live'), findsNothing);
+      expect(find.text('FEFO & Batch'), findsNothing);
 
       expect(tester.takeException(), isNull);
     },

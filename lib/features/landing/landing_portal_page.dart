@@ -31,7 +31,6 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   final GlobalKey _faqKey = GlobalKey();
   final ValueNotifier<double> _scrollProgress = ValueNotifier<double>(0.0);
   bool _mobileMenuOpen = false;
-  int _previewTabIndex = 0;
   int _lastScrollSectionNonce = -1;
 
   @override
@@ -204,7 +203,6 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   controller,
                                   bp,
                                   isId,
-                                  animateAmbient,
                                 ),
                               ),
                             ),
@@ -665,7 +663,6 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     AppUiController controller,
     DeviceBreakpoint bp,
     bool isId,
-    bool animateAmbient,
   ) {
     final isWideOrDesktop =
         bp == DeviceBreakpoint.expanded || bp == DeviceBreakpoint.wide;
@@ -765,335 +762,149 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     final heroNarrative = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Single crisp eyebrow pill with graceful narrow-screen scaling
+        // Calm, enterprise-grade corporate eyebrow badge
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: HighTechLivePulse(
-            animate: animateAmbient,
-            color: LightIslandColors.brandCrimson,
-            label: isId
-                ? 'DISTRIBUSI TERPADU • ACEH 21+'
-                : 'INTEGRATED SUPPLY CHAIN • ACEH 21+',
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: LightIslandColors.brandCrimsonSoft,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: LightIslandColors.brandCrimson.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.verified_rounded,
+                  size: 14,
+                  color: LightIslandColors.brandCrimson,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  isId
+                      ? 'ROKOK HS INDONESIA • KOTA LHOKSEUMAWE'
+                      : 'ROKOK HS INDONESIA • LHOKSEUMAWE CITY',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.55,
+                    color: LightIslandColors.brandCrimson,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 18),
         Text(
           isId
-              ? 'Inovasi Distribusi, Logistik & Keuangan Terintegrasi Rokok HS Aceh'
-              : 'Integrated Distribution, Logistics & Finance Innovation for Rokok HS Aceh',
+              ? 'Berani Kita Beda.\nKualitas Pilihan, Distribusi Terpercaya.'
+              : 'Berani Kita Beda.\nCrafted Quality, Trusted Distribution.',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            fontSize: isWideOrDesktop ? 34 : (isCompact ? 24 : 29),
-            height: 1.16,
-            letterSpacing: isWideOrDesktop ? -0.85 : -0.55,
+            fontSize: isWideOrDesktop ? 36 : (isCompact ? 25 : 30),
+            height: 1.15,
+            letterSpacing: isWideOrDesktop ? -0.9 : -0.55,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Text(
           isId
-              ? 'Menghadirkan keandalan pasokan resmi, ketepatan armada lintas kecamatan, dan transparansi keuangan berstandar korporasi di Kota Lhokseumawe.'
-              : 'Delivering official supply reliability, real-time fleet precision across Lhokseumawe districts, and corporate-grade financial transparency.',
+              ? 'Menggabungkan keahlian racikan tembakau dan cengkeh Nusantara dengan standar tata kelola perusahaan modern—menghadirkan pasokan resmi yang andal serta kemitraan usaha berkelanjutan di Provinsi Aceh.'
+              : 'Combining heritage Indonesian tobacco and clove craftsmanship with modern corporate governance—delivering reliable official supply and sustainable business partnerships across Aceh.',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
             fontSize: isCompact ? 15 : 16.5,
-            height: 1.6,
+            height: 1.62,
             color: LightIslandColors.textSecondary,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         Wrap(
-          spacing: 16,
+          spacing: 18,
           runSpacing: 8,
           children: [
             _HeroAssuranceChip(
               icon: Icons.verified_user_rounded,
-              label: isId ? 'Audit Pita Cukai FEFO' : 'FEFO Excise Audit',
+              label: isId
+                  ? 'Produk Resmi Berpita Cukai (21+)'
+                  : 'Official Excise-Compliant (21+)',
             ),
             _HeroAssuranceChip(
-              icon: Icons.account_balance_rounded,
-              label: isId ? 'Standar Akuntansi PSAK' : 'PSAK Ledger Standard',
+              icon: Icons.handshake_rounded,
+              label: isId
+                  ? 'Kemitraan & Layanan Profesional'
+                  : 'Trusted Partner Network',
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         heroCtas,
       ],
     );
 
-    final rightShowcase = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HsHeroBrandArtwork(
-          height: isCompact ? 156 : 172,
-          isId: isId,
-        ),
-        const SizedBox(height: 14),
-        _buildDigitalCommandPreview(context, controller, isId, animateAmbient),
-      ],
+    final rightShowcase = HsHeroBrandArtwork(
+      height: isCompact ? 176 : 204,
+      isId: isId,
     );
 
     return LightIslandCard(
       highContrast: controller.highContrastBorders,
-      padding: EdgeInsets.all(isCompact ? 18 : 28),
+      padding: EdgeInsets.all(isCompact ? 18 : 30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (isWideOrDesktop)
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(flex: 6, child: heroNarrative),
-                const SizedBox(width: 24),
+                const SizedBox(width: 28),
                 Expanded(flex: 5, child: rightShowcase),
               ],
             )
           else ...[
             heroNarrative,
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             rightShowcase,
           ],
+          const SizedBox(height: 26),
+          const Divider(height: 1),
           const SizedBox(height: 22),
           ResponsiveIslandGrid(
-            maxColumns: 4,
+            maxColumns: 3,
             children: [
-              _MetricSubTile(
-                title: isId ? '4 Kecamatan Utama' : '4 Core Districts',
-                value: 'Lhokseumawe',
-                caption: 'Banda Sakti, Muara Dua, Muara Satu, Blang Mangat',
-                icon: Icons.map_rounded,
+              _CorporatePillarTile(
+                icon: Icons.workspace_premium_rounded,
+                title: isId
+                    ? 'Karakter & Mutu Terjaga'
+                    : 'Consistent Quality Craft',
+                description: isId
+                    ? 'Racikan tembakau dan cengkeh pilihan yang menjaga konsistensi cita rasa, aroma khas, dan standar kemasan terbaik.'
+                    : 'Selected tobacco and clove blends crafted for consistent taste, signature aroma, and refined packaging.',
               ),
-              _MetricSubTile(
-                title: isId ? 'Pelacakan Cukai' : 'Excise Tracking',
-                value: 'FEFO & Batch',
-                caption: isId
-                    ? 'Bungkus ↔ Slop ↔ Bal ↔ Karton'
-                    : 'Pack ↔ Slop ↔ Bale ↔ Carton',
-                icon: Icons.qr_code_2_rounded,
+              _CorporatePillarTile(
+                icon: Icons.storefront_rounded,
+                title: isId
+                    ? 'Jaringan Resmi Lhokseumawe'
+                    : 'Official Lhokseumawe Reach',
+                description: isId
+                    ? 'Mendukung pertumbuhan agen dan toko mitra di Banda Sakti, Muara Dua, Muara Satu, hingga Blang Mangat.'
+                    : 'Empowering authorized agents and retail partners across Banda Sakti, Muara Dua, Muara Satu, and Blang Mangat.',
               ),
-              _MetricSubTile(
-                title: isId ? 'Keuangan Syariah' : 'Sharia Banking',
-                value: 'BSI & Bank Aceh',
-                caption: isId
-                    ? 'Rekonsiliasi & Pembukuan Terpadu'
-                    : 'Integrated Reconciliation & Ledger',
-                icon: Icons.account_balance_rounded,
-              ),
-              _MetricSubTile(
-                title: isId ? 'Kinerja Pengiriman' : 'Delivery Performance',
-                value: '97.4% OTIF',
-                caption: isId
-                    ? 'Bukti Serah Terima Digital & GPS'
-                    : 'Digital POD & GPS Verification',
-                icon: Icons.local_shipping_rounded,
+              _CorporatePillarTile(
+                icon: Icons.shield_rounded,
+                title: isId
+                    ? 'Tata Kelola Perusahaan Modern'
+                    : 'Modern Corporate Governance',
+                description: isId
+                    ? 'Dikelola melalui sistem perusahaan terintegrasi untuk menjamin transparansi layanan, ketepatan pasokan, dan keandalan kemitraan.'
+                    : 'Managed through an integrated enterprise platform to ensure transparent service, reliable supply, and partner trust.',
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDigitalCommandPreview(
-    BuildContext context,
-    AppUiController controller,
-    bool isId,
-    bool animateAmbient,
-  ) {
-    final reducedMotion = controller.effectiveReducedMotion(context);
-    final tabs = isId
-        ? const ['Kecamatan', 'Armada', 'Auto-Jurnal']
-        : const ['Districts', 'Fleet', 'Auto-Ledger'];
-
-    return SubIslandTile(
-      backgroundColor: Colors.white,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  isId
-                      ? 'Pratinjau Digital Live'
-                      : 'Live Digital Command Preview',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: LightIslandColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              HighTechLivePulse(
-                animate: animateAmbient,
-                color: LightIslandColors.success,
-                label: 'LIVE SYNC',
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // High-contrast equal-width segmented control (scroll-safe at large text scale)
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: LightIslandColors.subIslandElevated,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: LightIslandColors.border),
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-                final useEqualWidth =
-                    constraints.maxWidth >= 280 && textScale <= 1.25;
-                if (useEqualWidth) {
-                  return Row(
-                    children: [
-                      for (int i = 0; i < tabs.length; i++) ...[
-                        Expanded(
-                          child: _PreviewSegmentButton(
-                            label: tabs[i],
-                            selected: _previewTabIndex == i,
-                            onTap: () => setState(() => _previewTabIndex = i),
-                          ),
-                        ),
-                        if (i < tabs.length - 1) const SizedBox(width: 4),
-                      ],
-                    ],
-                  );
-                }
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (int i = 0; i < tabs.length; i++) ...[
-                        _PreviewSegmentButton(
-                          label: tabs[i],
-                          selected: _previewTabIndex == i,
-                          onTap: () => setState(() => _previewTabIndex = i),
-                        ),
-                        if (i < tabs.length - 1) const SizedBox(width: 4),
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          AnimatedSwitcher(
-            duration: reducedMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 220),
-            child: switch (_previewTabIndex) {
-              0 => Column(
-                key: const ValueKey('preview_districts'),
-                children: [
-                  for (final row in const [
-                    ('Banda Sakti', 0.94, '94% Target'),
-                    ('Muara Dua', 0.86, '86% Target'),
-                    ('Muara Satu', 0.78, '78% Target'),
-                    ('Blang Mangat', 0.72, '72% Target'),
-                  ]) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          row.$1,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: LightIslandColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          row.$3,
-                          style: LightIslandTheme.tabularNumeric(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: LightIslandColors.brandCrimson,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: row.$2,
-                        minHeight: 7.5,
-                        backgroundColor: LightIslandColors.subIslandElevated,
-                        color: LightIslandColors.brandCrimson,
-                      ),
-                    ),
-                    const SizedBox(height: 11),
-                  ],
-                ],
-              ),
-              1 => Column(
-                key: const ValueKey('preview_fleet'),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  StatusPill(
-                    label: isId
-                        ? 'Armada BL-8821-HS • Aktif'
-                        : 'Fleet BL-8821-HS • Active',
-                    tone: StatusTone.info,
-                    icon: Icons.local_shipping_rounded,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    isId
-                        ? 'Rute: Gudang Banda Sakti → Pasar Cunda → Muara Dua'
-                        : 'Route: Banda Sakti Hub → Cunda Market → Muara Dua',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    isId
-                        ? 'Muatan: 24 Bal (Batch Cukai 2026-B1) • POD Digital & GPS siap.'
-                        : 'Cargo: 24 Bales (Excise 2026-B1) • Digital POD & GPS ready.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-              _ => Column(
-                key: const ValueKey('preview_ledger'),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  StatusPill(
-                    label: isId
-                        ? 'Buku Besar Seimbang 100%'
-                        : '100% Balanced Ledger',
-                    tone: StatusTone.success,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Debet: Kas / Bank BSI   Rp 57.600.000',
-                    style: LightIslandTheme.tabularNumeric(fontSize: 12.5),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Kredit: Piutang Outlet  Rp 57.600.000',
-                    style: LightIslandTheme.tabularNumeric(
-                      fontSize: 12.5,
-                      color: LightIslandColors.success,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    isId
-                        ? 'Terrekonsiliasi otomatis dengan Faktur DO-LSM-2602.'
-                        : 'Auto-reconciled with Delivery Order DO-LSM-2602.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            },
           ),
         ],
       ),
@@ -1122,16 +933,16 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
               StatusTone.success,
             ),
             (
-              'Tahap III • Standarisasi Logistik & Pita Cukai',
-              'Tata Kelola Gudang FEFO & Kepatuhan BKC HT',
-              'Mengadopsi pencatatan batch pita cukai terstruktur, pemisahan stok gudang induk dengan stok mobil kanvas, serta bukti serah terima digital (POD) untuk menjamin keaslian dan ketepatan rute.',
+              'Tahap III • Standarisasi Distribusi & Kepatuhan Resmi',
+              'Tata Kelola Gudang & Keaslian Pita Cukai',
+              'Mengadopsi manajemen persediaan terstruktur serta verifikasi serah terima resmi untuk menjamin keaslian produk dan ketepatan waktu pasokan ke seluruh mitra.',
               Icons.local_shipping_rounded,
               StatusTone.warning,
             ),
             (
-              'Tahap IV • Transformasi Ekosistem Digital (2026)',
-              'Satu Platform Distribusi, Keuangan & Logistik',
-              'Menyatukan operasional lapangan Lhokseumawe dengan pembukuan akuntansi berimbang, rekonsiliasi Bank Syariah Indonesia & Bank Aceh Syariah, serta pemantauan armada real-time.',
+              'Tahap IV • Transformasi Ekosistem Korporasi (2026)',
+              'Satu Platform Terintegrasi Skala Perusahaan',
+              'Menyatukan layanan kemitraan Lhokseumawe dengan tata kelola perusahaan modern, dukungan perbankan syariah Aceh, dan kendali operasional menyeluruh.',
               Icons.hub_rounded,
               StatusTone.info,
             ),
@@ -1679,94 +1490,6 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   }
 }
 
-class _PreviewSegmentButton extends StatelessWidget {
-  const _PreviewSegmentButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          hoverColor: LightIslandColors.brandCrimson.withValues(alpha: 0.05),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(
-              minHeight: LightIslandMetrics.minTouchTarget,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: selected
-                    ? LightIslandColors.brandCrimson.withValues(alpha: 0.35)
-                    : Colors.transparent,
-              ),
-              boxShadow: selected
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x140F172A),
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ]
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (selected) ...[
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: LightIslandColors.brandCrimson,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected
-                          ? LightIslandColors.brandCrimson
-                          : LightIslandColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _HeroAssuranceChip extends StatelessWidget {
   const _HeroAssuranceChip({
     required this.icon,
@@ -1783,12 +1506,14 @@ class _HeroAssuranceChip extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: LightIslandColors.brandCrimson),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: LightIslandColors.textSecondary,
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: LightIslandColors.textSecondary,
+            ),
           ),
         ),
       ],
@@ -1796,55 +1521,52 @@ class _HeroAssuranceChip extends StatelessWidget {
   }
 }
 
-class _MetricSubTile extends StatelessWidget {
-  const _MetricSubTile({
-    required this.title,
-    required this.value,
-    required this.caption,
+class _CorporatePillarTile extends StatelessWidget {
+  const _CorporatePillarTile({
     required this.icon,
+    required this.title,
+    required this.description,
   });
 
-  final String title;
-  final String value;
-  final String caption;
   final IconData icon;
+  final String title;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
     return SubIslandTile(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: LightIslandColors.brandCrimson),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: LightIslandColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: LightIslandColors.brandCrimsonSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: LightIslandColors.brandCrimson,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           Text(
-            caption,
-            style: const TextStyle(
-              fontSize: 12,
-              color: LightIslandColors.textMuted,
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: LightIslandColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontSize: 13,
+              height: 1.55,
+              color: LightIslandColors.textSecondary,
             ),
           ),
         ],
