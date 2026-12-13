@@ -4,6 +4,7 @@ import '../../app/l10n/app_strings.dart';
 import '../../app/theme/light_island_theme.dart';
 import '../responsive/responsive_layout.dart';
 import '../state/app_ui_controller.dart';
+import 'hs_brand_logo.dart';
 import 'light_island_card.dart';
 
 /// Top floating Dynamic Island bar implementing 4 morphing states:
@@ -63,11 +64,12 @@ class _DynamicIslandBarState extends State<DynamicIslandBar> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Semantics(
-          container: true,
-          liveRegion: true,
-          label: _buildLiveAnnouncement(controller, strings),
-          child: AnimatedContainer(
+        child: RepaintBoundary(
+          child: Semantics(
+            container: true,
+            liveRegion: true,
+            label: _buildLiveAnnouncement(controller, strings),
+            child: AnimatedContainer(
             duration: duration,
             curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
@@ -135,6 +137,7 @@ class _DynamicIslandBarState extends State<DynamicIslandBar> {
                   ),
                 ),
               ),
+              ),
             ),
           ),
         ),
@@ -178,29 +181,12 @@ class _DynamicIslandBarState extends State<DynamicIslandBar> {
                 minWidth: LightIslandMetrics.minTouchTarget,
                 minHeight: LightIslandMetrics.minTouchTarget,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: const BoxDecoration(
-                      color: LightIslandColors.brandCrimson,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'HS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12.5,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                  if (!isCompactScreen) ...[
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const HsBrandLogo(size: 34),
+                    if (!isCompactScreen) ...[
                     const SizedBox(width: 10),
                     Column(
                       mainAxisSize: MainAxisSize.min,

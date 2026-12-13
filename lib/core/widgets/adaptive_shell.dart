@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../app/l10n/app_strings.dart';
@@ -6,6 +5,7 @@ import '../../app/theme/light_island_theme.dart';
 import '../responsive/responsive_layout.dart';
 import '../state/app_ui_controller.dart';
 import 'dynamic_island_bar.dart';
+import 'hs_brand_logo.dart';
 import 'light_island_card.dart';
 import 'liquid_glass_kit.dart';
 
@@ -17,8 +17,8 @@ class _CloseOverlayIntent extends Intent {
   const _CloseOverlayIntent();
 }
 
-/// Adaptive Light Island application shell supporting all 4 device breakpoints
-/// with floating Dynamic Island bar and accessible keyboard shortcuts.
+/// Adaptive 60 FPS Light Island application shell supporting 4 device
+/// breakpoints, sliver-based scrolling, and accessible keyboard shortcuts.
 class AdaptiveShell extends StatelessWidget {
   const AdaptiveShell({
     super.key,
@@ -79,20 +79,12 @@ class AdaptiveShell extends StatelessWidget {
                       Expanded(
                         child: Stack(
                           children: [
-                            // Scrollable content area positioned cleanly below
-                            // the compact Dynamic Island so scrolled controls
-                            // are never obscured underneath it.
+                            // Sliver-based 60 FPS module view positioned below
+                            // the floating Dynamic Island capsule.
                             Positioned.fill(
                               top: bp == DeviceBreakpoint.compact ? 76 : 82,
-                              child: SingleChildScrollView(
-                                padding: ResponsiveLayout.pagePadding(bp).copyWith(
-                                  top: 10,
-                                  bottom: bp == DeviceBreakpoint.compact ? 24 : 32,
-                                ),
-                                child: CenteredConstrainedContainer(child: body),
-                              ),
+                              child: body,
                             ),
-                            // Floating Dynamic Island capsule
                             Positioned(
                               top: bp == DeviceBreakpoint.compact ? 10 : 14,
                               left: bp == DeviceBreakpoint.compact ? 12 : 24,
@@ -131,26 +123,9 @@ class AdaptiveShell extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Branding Header
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: LightIslandColors.brandCrimson,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'HS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
+                  const HsBrandLogo(size: 42, borderRadius: 13),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -180,19 +155,20 @@ class AdaptiveShell extends StatelessWidget {
               Divider(color: borderColor),
               const SizedBox(height: 12),
               Expanded(
-                child: ListView(
-                  children: [
-                    for (final module in AppModule.values)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: _SidebarNavItem(
-                          icon: strings.moduleIcon(module),
-                          label: strings.moduleTitle(module),
-                          selected: controller.activeModule == module,
-                          onTap: () => controller.selectModule(module),
-                        ),
+                child: ListView.builder(
+                  itemCount: AppModule.values.length,
+                  itemBuilder: (context, index) {
+                    final module = AppModule.values[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _SidebarNavItem(
+                        icon: strings.moduleIcon(module),
+                        label: strings.moduleTitle(module),
+                        selected: controller.activeModule == module,
+                        onTap: () => controller.selectModule(module),
                       ),
-                  ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 8),
@@ -306,38 +282,35 @@ class AdaptiveShell extends StatelessWidget {
           boxShadow: const [
             BoxShadow(
               color: LightIslandColors.ambientShadow,
-              blurRadius: 20,
+              blurRadius: 18,
               offset: Offset(0, 6),
             ),
           ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: NavigationBar(
-              height: 70,
-              backgroundColor: LightIslandColors.glassFillTop,
-              indicatorColor: LightIslandColors.brandCrimsonSoft,
-              selectedIndex: controller.activeModule.index,
-              onDestinationSelected: (idx) =>
-                  controller.selectModule(AppModule.values[idx]),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: [
-                for (final module in AppModule.values)
-                  NavigationDestination(
-                    icon: Icon(
-                      strings.moduleIcon(module),
-                      color: LightIslandColors.textSecondary,
-                    ),
-                    selectedIcon: Icon(
-                      strings.moduleIcon(module),
-                      color: LightIslandColors.brandCrimson,
-                    ),
-                    label: strings.moduleShort(module),
+          child: NavigationBar(
+            height: 70,
+            backgroundColor: LightIslandColors.islandSurface,
+            indicatorColor: LightIslandColors.brandCrimsonSoft,
+            selectedIndex: controller.activeModule.index,
+            onDestinationSelected: (idx) =>
+                controller.selectModule(AppModule.values[idx]),
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: [
+              for (final module in AppModule.values)
+                NavigationDestination(
+                  icon: Icon(
+                    strings.moduleIcon(module),
+                    color: LightIslandColors.textSecondary,
                   ),
-              ],
-            ),
+                  selectedIcon: Icon(
+                    strings.moduleIcon(module),
+                    color: LightIslandColors.brandCrimson,
+                  ),
+                  label: strings.moduleShort(module),
+                ),
+            ],
           ),
         ),
       ),

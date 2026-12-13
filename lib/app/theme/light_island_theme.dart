@@ -99,6 +99,20 @@ class LightIslandMetrics {
 class LightIslandTheme {
   const LightIslandTheme._();
 
+  /// Consistent tabular numeric style for all currency, stock, and KPI values.
+  static TextStyle tabularNumeric({
+    double fontSize = 14,
+    FontWeight fontWeight = FontWeight.w700,
+    Color color = LightIslandColors.textPrimary,
+  }) {
+    return TextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
   static ThemeData build({required bool highContrast}) {
     final borderColor = highContrast
         ? LightIslandColors.borderHighContrast
@@ -148,10 +162,12 @@ class LightIslandTheme {
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
         color: LightIslandColors.textPrimary,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
       titleLarge: baseTextTheme.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
         color: LightIslandColors.textPrimary,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
       titleMedium: baseTextTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w600,

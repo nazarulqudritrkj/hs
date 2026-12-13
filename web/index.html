@@ -35,15 +35,13 @@
   <title>Rokok HS Lhokseumawe • Distribusi, Keuangan &amp; Logistik</title>
   <link rel="manifest" href="manifest.json">
 </head>
-<body style="background-color: #F6F8FB;">
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+<body style="background-color: #F6F8FB; margin: 0;">
+  <!-- Lightweight pre-bootstrap splash so initial browser paint is never blank -->
+  <div id="hs-initial-loader" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;color:#0F172A;gap:14px;">
+    <div style="width:54px;height:54px;border-radius:16px;background:#B91C1C;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;box-shadow:0 10px 24px -6px rgba(185,28,28,0.35);">HS</div>
+    <div style="font-weight:700;font-size:15px;">Rokok HS Lhokseumawe</div>
+    <div style="font-size:12.5px;color:#475569;">Memuat sistem terintegrasi...</div>
+  </div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

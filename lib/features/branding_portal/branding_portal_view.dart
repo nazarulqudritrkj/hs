@@ -32,9 +32,25 @@ class _BrandingPortalViewState extends State<BrandingPortalView> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final isId = controller.language.name == 'id';
+    final bp = ResponsiveLayout.of(context);
+    final pad = ResponsiveLayout.pagePadding(bp);
+
+    Widget wrapSliver(Widget content) {
+      return CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(pad.left, 10, pad.right, pad.bottom),
+            sliver: SliverToBoxAdapter(
+              child: CenteredConstrainedContainer(child: content),
+            ),
+          ),
+        ],
+      );
+    }
 
     if (!controller.ageVerified) {
-      return LightIslandCard(
+      return wrapSliver(
+        LightIslandCard(
         highContrast: controller.highContrastBorders,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,10 +88,12 @@ class _BrandingPortalViewState extends State<BrandingPortalView> {
             ),
           ],
         ),
+      ),
       );
     }
 
-    return Column(
+    return wrapSliver(
+      Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LightIslandCard(
@@ -265,6 +283,7 @@ class _BrandingPortalViewState extends State<BrandingPortalView> {
           ],
         ),
       ],
+      ),
     );
   }
 }

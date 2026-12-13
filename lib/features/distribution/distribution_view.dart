@@ -39,95 +39,117 @@ class _DistributionViewState extends State<DistributionView> {
             'Returns & Credit Notes',
           ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+    final bp = ResponsiveLayout.of(context);
+    final pad = ResponsiveLayout.pagePadding(bp);
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(pad.left, 10, pad.right, pad.bottom),
+          sliver: SliverToBoxAdapter(
+            child: CenteredConstrainedContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  HighTechLivePulse(
-                    animate: controller.ambientAnimationsEnabled &&
-                        !controller.effectiveReducedMotion(context),
-                    label: controller.supabaseDataSynced
-                        ? 'DISTRIBUSI SUPABASE LIVE'
-                        : 'DISTRIBUSI KOTA LHOKSEUMAWE',
-                  ),
-                  StatusPill(
-                    label: isId
-                        ? 'Promo: +1 Slop / 1.000 Bks'
-                        : 'Promo: +1 Slop / 1,000 Pks',
-                    tone: StatusTone.info,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isId
-                    ? 'Distribusi, Sales Kanvas & Kontrol Kredit'
-                    : 'Distribution, Canvas Sales & Credit Control',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isId
-                    ? 'Kelola hierarki Agen Resmi, Grosir & Ritel Lhokseumawe, validasi batas kredit otomatis, serta pengelolaan retur barang.'
-                    : 'Manage Lhokseumawe Authorized Agents, Wholesalers & Retail tiers, automated credit limits, and product returns.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => _openCreateSoDialog(context),
-                    icon: const Icon(Icons.add_shopping_cart_rounded),
-                    label: Text(
-                      isId ? 'Buat Sales Order' : 'Create Sales Order',
+                  LightIslandCard(
+                    highContrast: controller.highContrastBorders,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            HighTechLivePulse(
+                              animate: controller.ambientAnimationsEnabled &&
+                                  !controller.effectiveReducedMotion(context),
+                              label: controller.supabaseDataSynced
+                                  ? 'DISTRIBUSI SUPABASE LIVE'
+                                  : 'DISTRIBUSI KOTA LHOKSEUMAWE',
+                            ),
+                            StatusPill(
+                              label: isId
+                                  ? 'Promo: +1 Slop / 1.000 Bks'
+                                  : 'Promo: +1 Slop / 1,000 Pks',
+                              tone: StatusTone.info,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          isId
+                              ? 'Distribusi, Sales Kanvas & Kontrol Kredit'
+                              : 'Distribution, Canvas Sales & Credit Control',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isId
+                              ? 'Kelola hierarki Agen Resmi, Grosir & Ritel Lhokseumawe, validasi batas kredit otomatis, serta pengelolaan retur barang.'
+                              : 'Manage Lhokseumawe Authorized Agents, Wholesalers & Retail tiers, automated credit limits, and product returns.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openCreateSoDialog(context),
+                              icon:
+                                  const Icon(Icons.add_shopping_cart_rounded),
+                              label: Text(
+                                isId
+                                    ? 'Buat Sales Order'
+                                    : 'Create Sales Order',
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _openReturnDialog(context),
+                              icon:
+                                  const Icon(Icons.assignment_return_rounded),
+                              label: Text(
+                                isId ? 'Catat Retur Barang' : 'Record Return',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openReturnDialog(context),
-                    icon: const Icon(Icons.assignment_return_rounded),
-                    label: Text(isId ? 'Catat Retur Barang' : 'Record Return'),
+                  const SizedBox(height: 16),
+                  LightIslandCard(
+                    padding: const EdgeInsets.all(14),
+                    highContrast: controller.highContrastBorders,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < tabs.length; i++) ...[
+                            ChoiceChip(
+                              label: Text(tabs[i]),
+                              selected: _activeTab == i,
+                              onSelected: (_) =>
+                                  setState(() => _activeTab = i),
+                            ),
+                            if (i < tabs.length - 1) const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
+                  const SizedBox(height: 14),
+                  if (_activeTab == 0)
+                    _buildOutletsGrid(context, controller, isId)
+                  else if (_activeTab == 1)
+                    _buildSalesOrdersTable(context, controller, unit, isId)
+                  else
+                    _buildReturnsSection(context, controller, unit, isId),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
-
-        LightIslandCard(
-          padding: const EdgeInsets.all(14),
-          highContrast: controller.highContrastBorders,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (int i = 0; i < tabs.length; i++)
-                ChoiceChip(
-                  label: Text(tabs[i]),
-                  selected: _activeTab == i,
-                  onSelected: (_) => setState(() => _activeTab = i),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        if (_activeTab == 0)
-          _buildOutletsGrid(context, controller, isId)
-        else if (_activeTab == 1)
-          _buildSalesOrdersTable(context, controller, unit, isId)
-        else
-          _buildReturnsSection(context, controller, unit, isId),
       ],
     );
   }

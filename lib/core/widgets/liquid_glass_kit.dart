@@ -4,8 +4,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../app/theme/light_island_theme.dart';
 
-/// Ambient bright Liquid Glass canvas with softly drifting luminous refraction
-/// orbs and a subtle high-tech telemetry dot matrix (strictly Light Mode).
+/// 60 FPS bright ambient backdrop using static cached surface layers and
+/// GPU-transformed pre-painted orbs inside [RepaintBoundary] (strictly Light Mode).
 class LiquidGlassBackground extends StatefulWidget {
   const LiquidGlassBackground({
     super.key,
@@ -29,7 +29,7 @@ class _LiquidGlassBackgroundState extends State<LiquidGlassBackground>
     super.initState();
     _orbController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 18),
+      duration: const Duration(seconds: 20),
     );
     if (widget.animateAmbient) {
       _orbController.repeat();
@@ -57,28 +57,61 @@ class _LiquidGlassBackgroundState extends State<LiquidGlassBackground>
     return Stack(
       fit: StackFit.expand,
       children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                LightIslandColors.canvasTop,
-                LightIslandColors.canvas,
-                LightIslandColors.canvasBottom,
-              ],
-            ),
-          ),
-        ),
+        // Cached static radiant light canvas + subtle telemetry grid
+        const RepaintBoundary(child: _StaticLightBackdrop()),
+        // Pre-painted radial orbs translated on the GPU without canvas repaint
         RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: _orbController,
-            builder: (context, _) {
-              return CustomPaint(
-                painter: _LiquidFieldPainter(progress: _orbController.value),
-                isComplex: true,
-              );
-            },
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _orbController,
+              builder: (context, _) {
+                final angle = _orbController.value * 2 * math.pi;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Align(
+                      alignment: const Alignment(-0.78, -0.72),
+                      child: Transform.translate(
+                        offset: Offset(
+                          18 * math.sin(angle),
+                          14 * math.cos(angle),
+                        ),
+                        child: const _AmbientOrb(
+                          size: 360,
+                          color: LightIslandColors.orbCyan,
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: const Alignment(0.82, -0.58),
+                      child: Transform.translate(
+                        offset: Offset(
+                          14 * math.cos(angle),
+                          18 * math.sin(angle),
+                        ),
+                        child: const _AmbientOrb(
+                          size: 320,
+                          color: LightIslandColors.orbCrimson,
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: const Alignment(0.10, 0.85),
+                      child: Transform.translate(
+                        offset: Offset(
+                          20 * math.sin(angle + 1.2),
+                          12 * math.cos(angle + 1.2),
+                        ),
+                        child: const _AmbientOrb(
+                          size: 340,
+                          color: LightIslandColors.orbAmber,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
         widget.child,
@@ -87,77 +120,55 @@ class _LiquidGlassBackgroundState extends State<LiquidGlassBackground>
   }
 }
 
-class _LiquidFieldPainter extends CustomPainter {
-  const _LiquidFieldPainter({required this.progress});
-
-  final double progress;
+class _StaticLightBackdrop extends StatelessWidget {
+  const _StaticLightBackdrop();
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final angle = progress * 2 * math.pi;
-
-    // Subtle high-tech dot-matrix grid for digitalization feel.
-    final dotPaint = Paint()
-      ..color = const Color(0x0F0F172A)
-      ..style = PaintingStyle.fill;
-    const step = 36.0;
-    for (double x = 18; x < size.width; x += step) {
-      for (double y = 18; y < size.height; y += step) {
-        canvas.drawCircle(Offset(x, y), 1.0, dotPaint);
-      }
-    }
-
-    // Drifting bright luminous refraction orbs.
-    _drawOrb(
-      canvas,
-      center: Offset(
-        size.width * (0.16 + 0.05 * math.sin(angle)),
-        size.height * (0.18 + 0.04 * math.cos(angle)),
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            LightIslandColors.canvasTop,
+            LightIslandColors.canvas,
+            LightIslandColors.canvasBottom,
+          ],
+        ),
       ),
-      radius: math.max(size.width, size.height) * 0.34,
-      color: LightIslandColors.orbCyan,
     );
-    _drawOrb(
-      canvas,
-      center: Offset(
-        size.width * (0.84 + 0.04 * math.cos(angle)),
-        size.height * (0.24 + 0.05 * math.sin(angle)),
-      ),
-      radius: math.max(size.width, size.height) * 0.30,
-      color: LightIslandColors.orbCrimson,
-    );
-    _drawOrb(
-      canvas,
-      center: Offset(
-        size.width * (0.52 + 0.06 * math.sin(angle + 1.4)),
-        size.height * (0.82 + 0.04 * math.cos(angle + 1.4)),
-      ),
-      radius: math.max(size.width, size.height) * 0.32,
-      color: LightIslandColors.orbAmber,
-    );
-  }
-
-  void _drawOrb(
-    Canvas canvas, {
-    required Offset center,
-    required double radius,
-    required Color color,
-  }) {
-    final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [color, color.withValues(alpha: 0.0)],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawCircle(center, radius, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _LiquidFieldPainter oldDelegate) {
-    return oldDelegate.progress != progress;
   }
 }
 
-/// Frosted Liquid Glass surface with backdrop blur, specular highlight rim,
-/// optional hover elevation/scale, and high-contrast border compliance.
+class _AmbientOrb extends StatelessWidget {
+  const _AmbientOrb({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withValues(alpha: 0.0)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// High-performance Light Island surface.
+///
+/// By default [useBackdropBlur] is `false` so scrolled cards run at 60 FPS
+/// without triggering expensive offscreen blur layers on every scroll frame.
+/// Enable [useBackdropBlur] only on fixed/pinned bars (e.g. top floating bar).
 class LiquidGlassSurface extends StatefulWidget {
   const LiquidGlassSurface({
     super.key,
@@ -165,6 +176,7 @@ class LiquidGlassSurface extends StatefulWidget {
     this.padding = const EdgeInsets.all(20),
     this.borderRadius = LightIslandMetrics.islandRadius,
     this.blurSigma = 16.0,
+    this.useBackdropBlur = false,
     this.highContrast = false,
     this.interactiveHover = false,
     this.reducedMotion = false,
@@ -176,6 +188,7 @@ class LiquidGlassSurface extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final double borderRadius;
   final double blurSigma;
+  final bool useBackdropBlur;
   final bool highContrast;
   final bool interactiveHover;
   final bool reducedMotion;
@@ -195,81 +208,71 @@ class _LiquidGlassSurfaceState extends State<LiquidGlassSurface> {
         ? LightIslandColors.borderHighContrast
         : (_hovered
             ? LightIslandColors.techCyan.withValues(alpha: 0.45)
-            : LightIslandColors.glassBorder);
-    final borderWidth = widget.highContrast ? 1.6 : 1.15;
-    final duration = widget.reducedMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
+            : LightIslandColors.border);
+    final borderWidth = widget.highContrast ? 1.5 : 1.0;
 
     final topFill = widget.tintColor != null
         ? Color.alphaBlend(
             widget.tintColor!.withValues(alpha: 0.08),
-            LightIslandColors.glassFillTop,
+            const Color(0xFAFFFFFF),
           )
-        : LightIslandColors.glassFillTop;
+        : const Color(0xFAFFFFFF);
     final bottomFill = widget.tintColor != null
         ? Color.alphaBlend(
-            widget.tintColor!.withValues(alpha: 0.05),
-            LightIslandColors.glassFillBottom,
+            widget.tintColor!.withValues(alpha: 0.04),
+            const Color(0xF2F8FAFC),
           )
-        : LightIslandColors.glassFillBottom;
+        : const Color(0xF5F8FAFC);
 
-    Widget content = AnimatedScale(
-      scale: (_hovered && widget.interactiveHover && !widget.reducedMotion)
-          ? 1.012
-          : 1.0,
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: _hovered
-                  ? const Color(0x1C0369A1)
-                  : LightIslandColors.ambientShadow,
-              blurRadius: _hovered ? 32 : 24,
-              offset: Offset(0, _hovered ? 12 : 8),
-              spreadRadius: -6,
-            ),
-            const BoxShadow(
-              color: Color(0x99FFFFFF),
-              blurRadius: 1,
-              offset: Offset(0, -1),
-            ),
-          ],
+    final innerSurface = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [topFill, bottomFill],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(
-              sigmaX: widget.blurSigma,
-              sigmaY: widget.blurSigma,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(widget.borderRadius),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [topFill, bottomFill],
-                ),
-                border: Border.all(color: borderColor, width: borderWidth),
-              ),
-              child: Padding(padding: widget.padding, child: widget.child),
-            ),
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: [
+          BoxShadow(
+            color: _hovered
+                ? const Color(0x180369A1)
+                : LightIslandColors.ambientShadow,
+            blurRadius: _hovered ? 24 : 18,
+            offset: Offset(0, _hovered ? 10 : 6),
+            spreadRadius: -6,
           ),
-        ),
+        ],
       ),
+      child: Padding(padding: widget.padding, child: widget.child),
     );
 
+    Widget content = widget.useBackdropBlur
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: widget.blurSigma,
+                sigmaY: widget.blurSigma,
+              ),
+              child: innerSurface,
+            ),
+          )
+        : innerSurface;
+
     if (widget.interactiveHover) {
+      final duration = widget.reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 180);
       content = MouseRegion(
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: content,
+        child: AnimatedScale(
+          scale: (_hovered && !widget.reducedMotion) ? 1.01 : 1.0,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: content,
+        ),
       );
     }
 
@@ -282,8 +285,7 @@ class _LiquidGlassSurfaceState extends State<LiquidGlassSurface> {
   }
 }
 
-/// Smooth staggered entrance animation for cards and sections.
-/// Automatically skips animation when [reducedMotion] is enabled.
+/// Smooth staggered entrance animation for hero & primary panels.
 class AnimatedGlassEntrance extends StatefulWidget {
   const AnimatedGlassEntrance({
     super.key,
@@ -305,7 +307,6 @@ class _AnimatedGlassEntranceState extends State<AnimatedGlassEntrance>
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
-  late final Animation<double> _scale;
   Timer? _delayTimer;
 
   @override
@@ -315,7 +316,7 @@ class _AnimatedGlassEntranceState extends State<AnimatedGlassEntrance>
       vsync: this,
       duration: widget.reducedMotion
           ? Duration.zero
-          : const Duration(milliseconds: 420),
+          : const Duration(milliseconds: 340),
     );
     final curved = CurvedAnimation(
       parent: _controller,
@@ -323,10 +324,9 @@ class _AnimatedGlassEntranceState extends State<AnimatedGlassEntrance>
     );
     _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.04),
+      begin: const Offset(0, 0.03),
       end: Offset.zero,
     ).animate(curved);
-    _scale = Tween<double>(begin: 0.985, end: 1.0).animate(curved);
 
     if (widget.reducedMotion) {
       _controller.value = 1.0;
@@ -351,15 +351,12 @@ class _AnimatedGlassEntranceState extends State<AnimatedGlassEntrance>
     if (widget.reducedMotion) return widget.child;
     return FadeTransition(
       opacity: _opacity,
-      child: SlideTransition(
-        position: _slide,
-        child: ScaleTransition(scale: _scale, child: widget.child),
-      ),
+      child: SlideTransition(position: _slide, child: widget.child),
     );
   }
 }
 
-/// High-tech live telemetry beacon pill with pulsing indicator dot.
+/// Live telemetry beacon pill wrapped in [RepaintBoundary] for 60 FPS isolation.
 class HighTechLivePulse extends StatefulWidget {
   const HighTechLivePulse({
     super.key,
@@ -410,52 +407,55 @@ class _HighTechLivePulseState extends State<HighTechLivePulse>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: widget.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: widget.color.withValues(alpha: 0.30)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedBuilder(
-            animation: _pulseCtrl,
-            builder: (context, _) {
-              final glow = widget.animate ? 0.35 + 0.55 * _pulseCtrl.value : 0.7;
-              return Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: widget.color.withValues(alpha: 0.11),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: widget.color.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: _pulseCtrl,
+              builder: (context, _) {
+                final glow =
+                    widget.animate ? 0.35 + 0.55 * _pulseCtrl.value : 0.7;
+                return Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: widget.color.withValues(alpha: glow),
+                        blurRadius: 6,
+                        spreadRadius: 1.2,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.25,
                   color: widget.color,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.color.withValues(alpha: glow),
-                      blurRadius: 8,
-                      spreadRadius: 1.5,
-                    ),
-                  ],
                 ),
-              );
-            },
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-                color: widget.color,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

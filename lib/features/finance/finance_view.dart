@@ -22,25 +22,12 @@ class FinanceView extends StatefulWidget {
 class _FinanceViewState extends State<FinanceView> {
   int _activeTab = 0;
 
-  double _balanceOf(String code) {
-    return widget.controller.ledgerAccounts
-        .firstWhere(
-          (a) => a.accountCode == code,
-          orElse: () => const LedgerAccountRecord(
-            accountCode: '-',
-            accountName: '-',
-            accountType: 'asset',
-            institutionHint: '-',
-            currentBalanceIdr: 0,
-          ),
-        )
-        .currentBalanceIdr;
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final isId = controller.language == AppLanguage.id;
+    final bp = ResponsiveLayout.of(context);
+    final pad = ResponsiveLayout.pagePadding(bp);
 
     final tabs = isId
         ? const [
@@ -54,140 +41,155 @@ class _FinanceViewState extends State<FinanceView> {
             'P&L & Balance Sheet',
           ];
 
-    final bsiBalance = _balanceOf('1102');
-    final bankAcehBalance = _balanceOf('1103');
-    final revenue = _balanceOf('4101');
-    final cogs = _balanceOf('5101');
-    final marginPct =
-        revenue <= 0 ? 0.0 : ((revenue - cogs) / revenue * 100.0);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(pad.left, 10, pad.right, pad.bottom),
+          sliver: SliverToBoxAdapter(
+            child: CenteredConstrainedContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  HighTechLivePulse(
-                    animate: controller.ambientAnimationsEnabled &&
-                        !controller.effectiveReducedMotion(context),
-                    label: controller.supabaseDataSynced
-                        ? 'LEDGER SUPABASE LIVE'
-                        : 'PEMBUKUAN BERIMBANG • PSAK/IFRS',
-                  ),
-                  StatusPill(
-                    label: isId
-                        ? 'Debet == Kredit (100%)'
-                        : 'Debit == Credit (100%)',
-                    tone: StatusTone.success,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isId
-                    ? 'Keuangan, Rekonsiliasi Syariah & Auto-Jurnal'
-                    : 'Finance, Sharia Bank Reconciliation & Auto-Ledger',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isId
-                    ? 'Integrasi mutasi Bank Syariah Indonesia (BSI), Bank Aceh Syariah, pelunasan piutang outlet, serta laporan keuangan berstandar PSAK/IFRS.'
-                    : 'Integrated BSI & Bank Aceh Syariah reconciliation, outlet AR settlements, and PSAK/IFRS financial statements.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => _openSettlementDialog(context),
-                    icon: const Icon(Icons.payments_rounded),
-                    label: Text(
-                      isId ? 'Terima Setoran / Pelunasan' : 'Record Settlement',
+                  LightIslandCard(
+                    highContrast: controller.highContrastBorders,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            HighTechLivePulse(
+                              animate: controller.ambientAnimationsEnabled &&
+                                  !controller.effectiveReducedMotion(context),
+                              label: controller.supabaseDataSynced
+                                  ? 'LEDGER SUPABASE LIVE'
+                                  : 'PEMBUKUAN BERIMBANG • PSAK/IFRS',
+                            ),
+                            StatusPill(
+                              label: isId
+                                  ? 'Debet == Kredit (100%)'
+                                  : 'Debit == Credit (100%)',
+                              tone: StatusTone.success,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          isId
+                              ? 'Keuangan, Rekonsiliasi Syariah & Auto-Jurnal'
+                              : 'Finance, Sharia Bank Reconciliation & Auto-Ledger',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isId
+                              ? 'Integrasi mutasi Bank Syariah Indonesia (BSI), Bank Aceh Syariah, pelunasan piutang outlet, serta laporan keuangan berstandar PSAK/IFRS.'
+                              : 'Integrated BSI & Bank Aceh Syariah reconciliation, outlet AR settlements, and PSAK/IFRS financial statements.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openSettlementDialog(context),
+                              icon: const Icon(Icons.payments_rounded),
+                              label: Text(
+                                isId
+                                    ? 'Terima Setoran / Pelunasan'
+                                    : 'Record Settlement',
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _exportCsv(context, isId),
+                              icon: const Icon(Icons.download_rounded),
+                              label: Text(
+                                isId
+                                    ? 'Ekspor Laporan CSV'
+                                    : 'Export Report CSV',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => _exportCsv(context, isId),
-                    icon: const Icon(Icons.download_rounded),
-                    label: Text(
-                      isId ? 'Ekspor Laporan CSV' : 'Export Report CSV',
+                  const SizedBox(height: 16),
+                  ResponsiveIslandGrid(
+                    maxColumns: 3,
+                    children: [
+                      KpiIslandCard(
+                        title: 'Bank Syariah Indonesia (BSI)',
+                        value: formatRupiah(controller.bsiBalanceIdr),
+                        subtitle:
+                            isId ? 'Rekening operasional' : 'Operating account',
+                        icon: Icons.account_balance_rounded,
+                        tone: StatusTone.success,
+                        badgeLabel: isId ? 'Rekon Selesai' : 'Reconciled',
+                        highContrast: controller.highContrastBorders,
+                      ),
+                      KpiIslandCard(
+                        title: 'Bank Aceh Syariah',
+                        value: formatRupiah(controller.bankAcehBalanceIdr),
+                        subtitle: isId
+                            ? 'Setoran agen wilayah'
+                            : 'Regional agent deposits',
+                        icon: Icons.account_balance_wallet_rounded,
+                        tone: StatusTone.info,
+                        badgeLabel: isId ? 'Aktif' : 'Active',
+                        highContrast: controller.highContrastBorders,
+                      ),
+                      KpiIslandCard(
+                        title: isId
+                            ? 'Margin Kotor Berjalan'
+                            : 'Current Gross Margin',
+                        value:
+                            '${controller.grossMarginPct.toStringAsFixed(1)}%',
+                        subtitle: isId ? 'Pendapatan vs HPP' : 'Revenue vs COGS',
+                        icon: Icons.analytics_rounded,
+                        tone: StatusTone.success,
+                        badgeLabel: 'PSAK / IFRS',
+                        highContrast: controller.highContrastBorders,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  LightIslandCard(
+                    padding: const EdgeInsets.all(14),
+                    highContrast: controller.highContrastBorders,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < tabs.length; i++) ...[
+                            ChoiceChip(
+                              label: Text(tabs[i]),
+                              selected: _activeTab == i,
+                              onSelected: (_) =>
+                                  setState(() => _activeTab = i),
+                            ),
+                            if (i < tabs.length - 1) const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  if (_activeTab == 0)
+                    _buildJournalsSection(context, controller, isId)
+                  else if (_activeTab == 1)
+                    _buildAgingArSection(context, controller, isId)
+                  else
+                    _buildStatementsSection(context, controller, isId),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
-
-        ResponsiveIslandGrid(
-          maxColumns: 3,
-          children: [
-            KpiIslandCard(
-              title: 'Bank Syariah Indonesia (BSI)',
-              value: formatRupiah(bsiBalance),
-              subtitle: isId ? 'Rekening operasional' : 'Operating account',
-              icon: Icons.account_balance_rounded,
-              tone: StatusTone.success,
-              badgeLabel: isId ? 'Rekon Selesai' : 'Reconciled',
-              highContrast: controller.highContrastBorders,
-            ),
-            KpiIslandCard(
-              title: 'Bank Aceh Syariah',
-              value: formatRupiah(bankAcehBalance),
-              subtitle: isId ? 'Setoran agen wilayah' : 'Regional agent deposits',
-              icon: Icons.account_balance_wallet_rounded,
-              tone: StatusTone.info,
-              badgeLabel: isId ? 'Aktif' : 'Active',
-              highContrast: controller.highContrastBorders,
-            ),
-            KpiIslandCard(
-              title: isId ? 'Margin Kotor Berjalan' : 'Current Gross Margin',
-              value: '${marginPct.toStringAsFixed(1)}%',
-              subtitle: isId ? 'Pendapatan vs HPP' : 'Revenue vs COGS',
-              icon: Icons.analytics_rounded,
-              tone: StatusTone.success,
-              badgeLabel: 'PSAK / IFRS',
-              highContrast: controller.highContrastBorders,
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-
-        LightIslandCard(
-          padding: const EdgeInsets.all(14),
-          highContrast: controller.highContrastBorders,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (int i = 0; i < tabs.length; i++)
-                ChoiceChip(
-                  label: Text(tabs[i]),
-                  selected: _activeTab == i,
-                  onSelected: (_) => setState(() => _activeTab = i),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        if (_activeTab == 0)
-          _buildJournalsSection(context, controller, isId)
-        else if (_activeTab == 1)
-          _buildAgingArSection(context, controller, isId)
-        else
-          _buildStatementsSection(context, controller, isId),
       ],
     );
   }
@@ -277,8 +279,7 @@ class _FinanceViewState extends State<FinanceView> {
     AppUiController controller,
     bool isId,
   ) {
-    final outletsWithAr =
-        controller.outlets.where((o) => o.receivableBalanceIdr > 0).toList();
+    final outletsWithAr = controller.outletsWithReceivable;
 
     if (outletsWithAr.isEmpty) {
       return LightIslandCard(
@@ -338,13 +339,10 @@ class _FinanceViewState extends State<FinanceView> {
     AppUiController controller,
     bool isId,
   ) {
-    final revenue = _balanceOf('4101');
-    final cogs = _balanceOf('5101');
-    final fleetCost = controller.fleetExpenses.fold<double>(
-      0,
-      (sum, e) => sum + e.amountIdr,
-    );
-    final netIncome = revenue - cogs - fleetCost;
+    final revenue = controller.revenueIdr;
+    final cogs = controller.cogsIdr;
+    final fleetCost = controller.totalFleetExpenseIdr;
+    final netIncome = controller.netOperatingIncomeIdr;
 
     return ResponsiveIslandGrid(
       maxColumns: 2,

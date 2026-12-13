@@ -41,153 +41,195 @@ class _LogisticsViewState extends State<LogisticsView> {
             'Fleet Expenses',
           ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Header & Quick WMS Actions
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  HighTechLivePulse(
-                    animate: controller.ambientAnimationsEnabled &&
-                        !controller.effectiveReducedMotion(context),
-                    label: controller.supabaseDataSynced
-                        ? 'WMS SUPABASE LIVE'
-                        : 'WMS & LOGISTIK LHOKSEUMAWE',
-                  ),
-                  StatusPill(
-                    label: isId ? 'Metode Keluar: FEFO' : 'Dispatch: FEFO',
-                    tone: StatusTone.success,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isId
-                    ? 'Manajemen Gudang, Pita Cukai & Armada'
-                    : 'Warehouse, Excise Batch & Fleet Operations',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isId
-                    ? 'Kelola stok multi-gudang, alokasi batch cukai FEFO ke mobil kanvas, penerbitan Surat Jalan (DO), serta verifikasi Proof of Delivery (POD) digital.'
-                    : 'Manage multi-warehouse inventory, FEFO excise transfers to fleet vans, Delivery Orders, and digital Proof of Delivery verification.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => _openReceiveBatchDialog(context),
-                    icon: const Icon(Icons.add_box_rounded),
-                    label: Text(
-                      isId ? 'Terima Batch Cukai' : 'Receive Excise Batch',
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openTransferFefoDialog(context),
-                    icon: const Icon(Icons.swap_horiz_rounded),
-                    label: Text(
-                      isId ? 'Mutasi FEFO → Armada' : 'FEFO Transfer → Fleet',
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openIssueDoDialog(context),
-                    icon: const Icon(Icons.assignment_add),
-                    label: Text(
-                      isId ? 'Terbitkan Surat Jalan' : 'Issue Delivery Order',
-                    ),
-                  ),
-                  if (controller.currentUser?.isSupabaseLive ?? false)
-                    OutlinedButton.icon(
-                      onPressed: controller.isLogisticsBusy
-                          ? null
-                          : controller.refreshOperationalData,
-                      icon: const Icon(Icons.sync_rounded),
-                      label: Text(isId ? 'Sinkronkan' : 'Sync'),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+    final bp = ResponsiveLayout.of(context);
+    final pad = ResponsiveLayout.pagePadding(bp);
 
-        // Warehouses & Van Stock Summary
-        ResponsiveIslandGrid(
-          maxColumns: 3,
-          children: [
-            for (final w in controller.warehouses)
-              LightIslandCard(
-                highContrast: controller.highContrastBorders,
-                interactiveHover: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(w.name, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${unit.fromPacks(w.totalPacks).toStringAsFixed(1)} ${unit.label(controller.language)}',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: LightIslandColors.brandCrimson,
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(pad.left, 10, pad.right, pad.bottom),
+          sliver: SliverToBoxAdapter(
+            child: CenteredConstrainedContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Header & Quick WMS Actions
+                  LightIslandCard(
+                    highContrast: controller.highContrastBorders,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            HighTechLivePulse(
+                              animate: controller.ambientAnimationsEnabled &&
+                                  !controller.effectiveReducedMotion(context),
+                              label: controller.supabaseDataSynced
+                                  ? 'WMS SUPABASE LIVE'
+                                  : 'WMS & LOGISTIK LHOKSEUMAWE',
+                            ),
+                            StatusPill(
+                              label: isId
+                                  ? 'Metode Keluar: FEFO'
+                                  : 'Dispatch: FEFO',
+                              tone: StatusTone.success,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          isId
+                              ? 'Manajemen Gudang, Pita Cukai & Armada'
+                              : 'Warehouse, Excise Batch & Fleet Operations',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isId
+                              ? 'Kelola stok multi-gudang, alokasi batch cukai FEFO ke mobil kanvas, penerbitan Surat Jalan (DO), serta verifikasi Proof of Delivery (POD) digital.'
+                              : 'Manage multi-warehouse inventory, FEFO excise transfers to fleet vans, Delivery Orders, and digital Proof of Delivery verification.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openReceiveBatchDialog(context),
+                              icon: const Icon(Icons.add_box_rounded),
+                              label: Text(
+                                isId
+                                    ? 'Terima Batch Cukai'
+                                    : 'Receive Excise Batch',
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _openTransferFefoDialog(context),
+                              icon: const Icon(Icons.swap_horiz_rounded),
+                              label: Text(
+                                isId
+                                    ? 'Mutasi FEFO → Armada'
+                                    : 'FEFO Transfer → Fleet',
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _openIssueDoDialog(context),
+                              icon: const Icon(Icons.assignment_add),
+                              label: Text(
+                                isId
+                                    ? 'Terbitkan Surat Jalan'
+                                    : 'Issue Delivery Order',
+                              ),
+                            ),
+                            if (controller.currentUser?.isSupabaseLive ?? false)
+                              OutlinedButton.icon(
+                                onPressed: controller.isLogisticsBusy
+                                    ? null
+                                    : controller.refreshOperationalData,
+                                icon: const Icon(Icons.sync_rounded),
+                                label: Text(isId ? 'Sinkronkan' : 'Sync'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Warehouses & Van Stock Summary
+                  ResponsiveIslandGrid(
+                    maxColumns: 3,
+                    children: [
+                      for (final w in controller.warehouses)
+                        LightIslandCard(
+                          highContrast: controller.highContrastBorders,
+                          interactiveHover: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                w.name,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '${unit.fromPacks(w.totalPacks).toStringAsFixed(1)} ${unit.label(controller.language)}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(
+                                      color: LightIslandColors.brandCrimson,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${w.code} • ${w.totalPacks} ${isId ? 'bungkus' : 'packs'}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                              const SizedBox(height: 12),
+                              StatusPill(
+                                label: w.statusLabel,
+                                tone: w.warehouseType == 'main'
+                                    ? StatusTone.success
+                                    : (w.warehouseType == 'van_stock'
+                                        ? StatusTone.info
+                                        : StatusTone.warning),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // WMS Operational Tabs
+                  LightIslandCard(
+                    padding: const EdgeInsets.all(14),
+                    highContrast: controller.highContrastBorders,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < tabs.length; i++) ...[
+                            ChoiceChip(
+                              label: Text(tabs[i]),
+                              selected: _activeTab == i,
+                              onSelected: (_) =>
+                                  setState(() => _activeTab = i),
+                            ),
+                            if (i < tabs.length - 1) const SizedBox(width: 8),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${w.code} • ${w.totalPacks} ${isId ? 'bungkus' : 'packs'}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 12),
-                    StatusPill(
-                      label: w.statusLabel,
-                      tone: w.warehouseType == 'main'
-                          ? StatusTone.success
-                          : (w.warehouseType == 'van_stock'
-                              ? StatusTone.info
-                              : StatusTone.warning),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 18),
+                  ),
+                  const SizedBox(height: 14),
 
-        // WMS Operational Tabs
-        LightIslandCard(
-          padding: const EdgeInsets.all(14),
-          highContrast: controller.highContrastBorders,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (int i = 0; i < tabs.length; i++)
-                ChoiceChip(
-                  label: Text(tabs[i]),
-                  selected: _activeTab == i,
-                  onSelected: (_) => setState(() => _activeTab = i),
-                ),
-            ],
+                  if (_activeTab == 0)
+                    _buildFefoBatchesSection(context, fefoBatches, unit, isId)
+                  else if (_activeTab == 1)
+                    _buildDeliveryOrdersPodSection(
+                      context,
+                      controller,
+                      unit,
+                      isId,
+                    )
+                  else
+                    _buildFleetExpensesSection(context, controller, isId),
+                ],
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 14),
-
-        if (_activeTab == 0)
-          _buildFefoBatchesSection(context, fefoBatches, unit, isId)
-        else if (_activeTab == 1)
-          _buildDeliveryOrdersPodSection(context, controller, unit, isId)
-        else
-          _buildFleetExpensesSection(context, controller, isId),
       ],
     );
   }

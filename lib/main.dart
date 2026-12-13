@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'app/l10n/app_strings.dart';
+import 'app/erp_shell_entry.dart' deferred as erp_entry;
 import 'app/theme/light_island_theme.dart';
 import 'core/state/app_ui_controller.dart';
-import 'core/widgets/adaptive_shell.dart';
-import 'features/auth/auth_page.dart';
-import 'features/branding_portal/branding_portal_view.dart';
-import 'features/dashboard/dashboard_view.dart';
-import 'features/distribution/distribution_view.dart';
-import 'features/finance/finance_view.dart';
+import 'core/widgets/loading_skeleton.dart';
+import 'features/auth/auth_page.dart' deferred as auth_feature;
 import 'features/landing/landing_portal_page.dart';
-import 'features/logistics/logistics_view.dart';
-import 'features/settings/accessibility_flexibility_view.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +26,8 @@ class SistemKeuanganHsApp extends StatefulWidget {
 class _SistemKeuanganHsAppState extends State<SistemKeuanganHsApp> {
   late final AppUiController _controller;
   late final bool _ownsController;
+  Future<void>? _authLoadFuture;
+  Future<void>? _erpLoadFuture;
 
   @override
   void initState() {
@@ -79,7 +75,7 @@ class _SistemKeuanganHsAppState extends State<SistemKeuanganHsApp> {
               return AnimatedSwitcher(
                 duration: reducedMotion
                     ? Duration.zero
-                    : const Duration(milliseconds: 300),
+                    : const Duration(milliseconds: 260),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
                 child: KeyedSubtree(
@@ -106,26 +102,39 @@ class _SistemKeuanganHsAppState extends State<SistemKeuanganHsApp> {
 
   Widget _buildRootScreen() {
     if (_controller.authViewMode != AuthViewMode.none) {
-      return AuthPage(controller: _controller);
+      _authLoadFuture ??= auth_feature.loadLibrary();
+      return FutureBuilder<void>(
+        future: _authLoadFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return DeferredRouteSplash(
+              message: _controller.strings.isId
+                  ? 'Memuat portal autentikasi...'
+                  : 'Loading authentication portal...',
+            );
+          }
+          return auth_feature.AuthPage(controller: _controller);
+        },
+      );
     }
+
     if (!_controller.isAuthenticated || _controller.viewingPublicLanding) {
       return LandingPortalPage(controller: _controller);
     }
-    return AdaptiveShell(
-      controller: _controller,
-      body: _buildActiveModule(_controller.activeModule),
-    );
-  }
 
-  Widget _buildActiveModule(AppModule module) {
-    return switch (module) {
-      AppModule.dashboard => DashboardView(controller: _controller),
-      AppModule.distribution => DistributionView(controller: _controller),
-      AppModule.logistics => LogisticsView(controller: _controller),
-      AppModule.finance => FinanceView(controller: _controller),
-      AppModule.branding => BrandingPortalView(controller: _controller),
-      AppModule.settings =>
-        AccessibilityFlexibilityView(controller: _controller),
-    };
+    _erpLoadFuture ??= erp_entry.loadLibrary();
+    return FutureBuilder<void>(
+      future: _erpLoadFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return DeferredRouteSplash(
+            message: _controller.strings.isId
+                ? 'Menyiapkan workspace operasional Rokok HS...'
+                : 'Preparing Rokok HS operational workspace...',
+          );
+        }
+        return erp_entry.ErpShellEntry(controller: _controller);
+      },
+    );
   }
 }

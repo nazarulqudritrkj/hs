@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/light_island_theme.dart';
 import 'liquid_glass_kit.dart';
 
-/// Primary elevated Liquid Glass Light Island container used across all modules.
+/// Primary elevated Light Island container optimized for 60 FPS scrolling.
 class LightIslandCard extends StatelessWidget {
   const LightIslandCard({
     super.key,
@@ -12,6 +12,7 @@ class LightIslandCard extends StatelessWidget {
     this.backgroundColor,
     this.highContrast = false,
     this.interactiveHover = false,
+    this.useBackdropBlur = false,
     this.tintColor,
     this.semanticsLabel,
   });
@@ -22,6 +23,7 @@ class LightIslandCard extends StatelessWidget {
   final Color? backgroundColor;
   final bool highContrast;
   final bool interactiveHover;
+  final bool useBackdropBlur;
   final Color? tintColor;
   final String? semanticsLabel;
 
@@ -33,6 +35,7 @@ class LightIslandCard extends StatelessWidget {
       borderRadius: borderRadius,
       highContrast: highContrast,
       interactiveHover: interactiveHover,
+      useBackdropBlur: useBackdropBlur,
       reducedMotion: reducedMotion,
       tintColor: tintColor ?? backgroundColor,
       semanticsLabel: semanticsLabel,
@@ -41,13 +44,13 @@ class LightIslandCard extends StatelessWidget {
   }
 }
 
-/// Nested frosted sub-island tile for summary data inside a [LightIslandCard].
+/// Nested sub-island tile for summary data inside a [LightIslandCard].
 class SubIslandTile extends StatelessWidget {
   const SubIslandTile({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.backgroundColor = const Color(0xB8F1F5F9),
+    this.backgroundColor = const Color(0xCCF1F5F9),
   });
 
   final Widget child;
@@ -60,7 +63,7 @@ class SubIslandTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(LightIslandMetrics.subIslandRadius),
-        border: Border.all(color: LightIslandColors.glassBorder),
+        border: Border.all(color: LightIslandColors.border),
       ),
       child: Padding(padding: padding, child: child),
     );
@@ -116,16 +119,16 @@ class StatusPill extends StatelessWidget {
     return Semantics(
       label: label,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: bg.withValues(alpha: 0.92),
+          color: bg,
           borderRadius: BorderRadius.circular(LightIslandMetrics.pillRadius),
-          border: Border.all(color: fg.withValues(alpha: 0.28)),
+          border: Border.all(color: fg.withValues(alpha: 0.25)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon ?? defaultIcon, size: 15, color: fg),
+            Icon(icon ?? defaultIcon, size: 14.5, color: fg),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -134,7 +137,7 @@ class StatusPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: fg,
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -146,8 +149,7 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// Standardized KPI island card with Liquid Glass hover elevation and
-/// accessible hierarchy.
+/// Standardized KPI island card with tabular figures and accessible hierarchy.
 class KpiIslandCard extends StatelessWidget {
   const KpiIslandCard({
     super.key,
@@ -181,8 +183,8 @@ class KpiIslandCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
@@ -192,13 +194,13 @@ class KpiIslandCard extends StatelessWidget {
                       LightIslandColors.techCyanSoft,
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: LightIslandColors.glassBorder),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: LightIslandColors.border),
                 ),
                 child: Icon(
                   icon,
                   color: LightIslandColors.brandCrimson,
-                  size: 22,
+                  size: 21,
                 ),
               ),
               const SizedBox(width: 10),
@@ -219,6 +221,7 @@ class KpiIslandCard extends StatelessWidget {
             style: textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
               color: LightIslandColors.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 10),
@@ -233,6 +236,7 @@ class KpiIslandCard extends StatelessWidget {
                 style: textTheme.bodySmall?.copyWith(
                   color: LightIslandColors.textMuted,
                   fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

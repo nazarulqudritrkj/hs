@@ -3,6 +3,7 @@ import '../../app/l10n/app_strings.dart';
 import '../../app/theme/light_island_theme.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/state/app_ui_controller.dart';
+import '../../core/widgets/hs_brand_logo.dart';
 import '../../core/widgets/light_island_card.dart';
 import '../../core/widgets/liquid_glass_kit.dart';
 
@@ -83,35 +84,55 @@ class _AuthPageState extends State<AuthPage> {
         body: LiquidGlassBackground(
           animateAmbient: animateAmbient,
           child: SafeArea(
-            child: SingleChildScrollView(
-              padding: ResponsiveLayout.pagePadding(bp),
-              child: CenteredConstrainedContainer(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildTopNavigationIsland(context, controller, strings),
-                    const SizedBox(height: 20),
-                    if (isWideOrDesktop)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: ResponsiveLayout.pagePadding(bp),
+                  sliver: SliverToBoxAdapter(
+                    child: CenteredConstrainedContainer(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            flex: 5,
-                            child: AnimatedGlassEntrance(
-                              reducedMotion: reducedMotion,
-                              child: _buildBrandAssuranceIsland(
-                                context,
-                                controller,
-                                isId,
-                                animateAmbient,
-                              ),
-                            ),
+                          _buildTopNavigationIsland(
+                            context,
+                            controller,
+                            strings,
                           ),
-                          const SizedBox(width: 20),
-                          Expanded(
-                            flex: 6,
-                            child: AnimatedGlassEntrance(
-                              delay: const Duration(milliseconds: 80),
+                          const SizedBox(height: 20),
+                          if (isWideOrDesktop)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 5,
+                                  child: AnimatedGlassEntrance(
+                                    reducedMotion: reducedMotion,
+                                    child: _buildBrandAssuranceIsland(
+                                      context,
+                                      controller,
+                                      isId,
+                                      animateAmbient,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 20),
+                                Expanded(
+                                  flex: 6,
+                                  child: AnimatedGlassEntrance(
+                                    delay: const Duration(milliseconds: 60),
+                                    reducedMotion: reducedMotion,
+                                    child: _buildAuthFormIsland(
+                                      context,
+                                      controller,
+                                      strings,
+                                      isRegister,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else ...[
+                            AnimatedGlassEntrance(
                               reducedMotion: reducedMotion,
                               child: _buildAuthFormIsland(
                                 context,
@@ -120,30 +141,20 @@ class _AuthPageState extends State<AuthPage> {
                                 isRegister,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 16),
+                            _buildBrandAssuranceIsland(
+                              context,
+                              controller,
+                              isId,
+                              animateAmbient,
+                            ),
+                          ],
                         ],
-                      )
-                    else ...[
-                      AnimatedGlassEntrance(
-                        reducedMotion: reducedMotion,
-                        child: _buildAuthFormIsland(
-                          context,
-                          controller,
-                          strings,
-                          isRegister,
-                        ),
                       ),
-                      const SizedBox(height: 16),
-                      _buildBrandAssuranceIsland(
-                        context,
-                        controller,
-                        isId,
-                        animateAmbient,
-                      ),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -179,26 +190,10 @@ class _AuthPageState extends State<AuthPage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: const BoxDecoration(
-                  color: LightIslandColors.brandCrimson,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'HS',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
+              const HsBrandLogo(size: 34),
               const SizedBox(width: 8),
               const Text(
-                'Portal Autentikasi HS',
+                'Portal Korporasi HS',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13.5,

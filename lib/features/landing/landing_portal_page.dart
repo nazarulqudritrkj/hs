@@ -4,15 +4,15 @@ import '../../app/l10n/app_strings.dart';
 import '../../app/theme/light_island_theme.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/state/app_ui_controller.dart';
+import '../../core/widgets/hs_brand_logo.dart';
 import '../../core/widgets/light_island_card.dart';
 import '../../core/widgets/liquid_glass_kit.dart';
 
 /// Public Landing Page for Branding Rokok HS — Provinsi Aceh, Kota Lhokseumawe.
 ///
-/// Upgraded with bright Liquid Glass surfaces, ambient luminous refraction,
-/// staggered entrance animations, interactive digital telemetry preview,
-/// Heritage/History timeline (Sejarah), Vision & Mission, 21+ Age-Gated Product
-/// Catalog, Lhokseumawe District Coverage, FAQ, and Login / Register links.
+/// Optimized for fast initial paint and 60 FPS sliver scrolling, featuring the
+/// official "HS BERANI KITA BEDA" artwork, compact top navigation, balanced CTAs,
+/// crisp segmented telemetry preview, Heritage History, Vision, 21+ Catalog, & FAQ.
 class LandingPortalPage extends StatefulWidget {
   const LandingPortalPage({super.key, required this.controller});
 
@@ -28,8 +28,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   final GlobalKey _visionKey = GlobalKey();
   final GlobalKey _productsKey = GlobalKey();
   final GlobalKey _faqKey = GlobalKey();
+  final ValueNotifier<double> _scrollProgress = ValueNotifier<double>(0.0);
   bool _mobileMenuOpen = false;
-  double _scrollProgress = 0.0;
   int _previewTabIndex = 0;
 
   @override
@@ -44,8 +44,9 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     final next = maxExtent <= 0
         ? 0.0
         : (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
-    if ((next - _scrollProgress).abs() > 0.015) {
-      setState(() => _scrollProgress = next);
+    if ((next - _scrollProgress.value).abs() > 0.015) {
+      // Updating a ValueNotifier avoids full-page setState rebuilds on scroll!
+      _scrollProgress.value = next;
     }
   }
 
@@ -53,19 +54,42 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   void dispose() {
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
+    _scrollProgress.dispose();
     super.dispose();
   }
 
-  void _scrollToSection(GlobalKey key) {
-    setState(() => _mobileMenuOpen = false);
-    final ctx = key.currentContext;
-    if (ctx == null) return;
+  Future<void> _scrollToSection(
+    GlobalKey key, {
+    double fallbackFraction = 0.5,
+  }) async {
+    if (_mobileMenuOpen) {
+      setState(() => _mobileMenuOpen = false);
+    }
     final reducedMotion = widget.controller.effectiveReducedMotion(context);
-    Scrollable.ensureVisible(
+    final duration =
+        reducedMotion ? Duration.zero : const Duration(milliseconds: 420);
+
+    if (key.currentContext == null && _scrollController.hasClients) {
+      final target =
+          _scrollController.position.maxScrollExtent * fallbackFraction;
+      if (duration == Duration.zero) {
+        _scrollController.jumpTo(target);
+      } else {
+        await _scrollController.animateTo(
+          target,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+
+    final ctx = key.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    await Scrollable.ensureVisible(
       ctx,
-      duration: reducedMotion ? Duration.zero : const Duration(milliseconds: 460),
+      duration: duration,
       curve: Curves.easeOutCubic,
-      alignment: 0.08,
+      alignment: 0.04,
     );
   }
 
@@ -74,6 +98,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     final controller = widget.controller;
     final strings = controller.strings;
     final bp = ResponsiveLayout.of(context);
+    final pad = ResponsiveLayout.pagePadding(bp);
     final isId = strings.isId;
     final reducedMotion = controller.effectiveReducedMotion(context);
     final animateAmbient =
@@ -89,87 +114,100 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
             child: Stack(
               children: [
                 Positioned.fill(
-                  top: bp == DeviceBreakpoint.compact ? 78 : 84,
-                  child: SingleChildScrollView(
+                  top: bp == DeviceBreakpoint.compact ? 74 : 80,
+                  child: CustomScrollView(
                     controller: _scrollController,
-                    padding: ResponsiveLayout.pagePadding(bp).copyWith(
-                      top: 12,
-                      bottom: 44,
-                    ),
-                    child: CenteredConstrainedContainer(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AnimatedGlassEntrance(
-                            reducedMotion: reducedMotion,
-                            child: _buildHeroIsland(
-                              context,
-                              controller,
-                              bp,
-                              isId,
-                              animateAmbient,
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          pad.left,
+                          10,
+                          pad.right,
+                          40,
+                        ),
+                        sliver: SliverList.list(
+                          children: [
+                            CenteredConstrainedContainer(
+                              child: AnimatedGlassEntrance(
+                                reducedMotion: reducedMotion,
+                                child: _buildHeroIsland(
+                                  context,
+                                  controller,
+                                  bp,
+                                  isId,
+                                  animateAmbient,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          KeyedSubtree(
-                            key: _historyKey,
-                            child: AnimatedGlassEntrance(
-                              delay: const Duration(milliseconds: 90),
-                              reducedMotion: reducedMotion,
-                              child: _buildHistorySection(
+                            const SizedBox(height: 22),
+                            CenteredConstrainedContainer(
+                              child: KeyedSubtree(
+                                key: _historyKey,
+                                child: _buildHistorySection(
+                                  context,
+                                  controller,
+                                  isId,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            CenteredConstrainedContainer(
+                              child: KeyedSubtree(
+                                key: _visionKey,
+                                child: _buildVisionMissionSection(
+                                  context,
+                                  controller,
+                                  isId,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            CenteredConstrainedContainer(
+                              child: KeyedSubtree(
+                                key: _productsKey,
+                                child: _buildProductsAndCoverageSection(
+                                  context,
+                                  controller,
+                                  isId,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            CenteredConstrainedContainer(
+                              child: KeyedSubtree(
+                                key: _faqKey,
+                                child: _buildFaqAndContactSection(
+                                  context,
+                                  controller,
+                                  isId,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            CenteredConstrainedContainer(
+                              child: _buildFooterIsland(
                                 context,
                                 controller,
                                 isId,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          KeyedSubtree(
-                            key: _visionKey,
-                            child: AnimatedGlassEntrance(
-                              delay: const Duration(milliseconds: 140),
-                              reducedMotion: reducedMotion,
-                              child: _buildVisionMissionSection(
-                                context,
-                                controller,
-                                isId,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          KeyedSubtree(
-                            key: _productsKey,
-                            child: _buildProductsAndCoverageSection(
-                              context,
-                              controller,
-                              isId,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          KeyedSubtree(
-                            key: _faqKey,
-                            child: _buildFaqAndContactSection(
-                              context,
-                              controller,
-                              isId,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          _buildFooterIsland(context, controller, isId),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
                 Positioned(
-                  top: bp == DeviceBreakpoint.compact ? 10 : 14,
+                  top: bp == DeviceBreakpoint.compact ? 8 : 12,
                   left: bp == DeviceBreakpoint.compact ? 12 : 24,
                   right: bp == DeviceBreakpoint.compact ? 12 : 24,
-                  child: _buildFloatingLandingIsland(
-                    context,
-                    controller,
-                    strings,
-                    bp,
+                  child: RepaintBoundary(
+                    child: _buildFloatingLandingIsland(
+                      context,
+                      controller,
+                      strings,
+                      bp,
+                    ),
                   ),
                 ),
               ],
@@ -201,40 +239,35 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
         constraints: const BoxConstraints(maxWidth: 1180),
         child: AnimatedContainer(
           duration:
-              reducedMotion ? Duration.zero : const Duration(milliseconds: 260),
+              reducedMotion ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_mobileMenuOpen ? 26 : 999),
+            borderRadius: BorderRadius.circular(_mobileMenuOpen ? 24 : 999),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x1E0F172A),
-                blurRadius: 30,
-                offset: Offset(0, 10),
+                color: Color(0x180F172A),
+                blurRadius: 24,
+                offset: Offset(0, 8),
                 spreadRadius: -6,
-              ),
-              BoxShadow(
-                color: Color(0xAAFFFFFF),
-                blurRadius: 1,
-                offset: Offset(0, -1),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(_mobileMenuOpen ? 26 : 999),
+            borderRadius: BorderRadius.circular(_mobileMenuOpen ? 24 : 999),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius:
-                      BorderRadius.circular(_mobileMenuOpen ? 26 : 999),
+                      BorderRadius.circular(_mobileMenuOpen ? 24 : 999),
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xEBFFFFFF), Color(0xCCFFFFFF)],
+                    colors: [Color(0xEBFFFFFF), Color(0xD4FFFFFF)],
                   ),
                   border: Border.all(
                     color: borderColor,
-                    width: controller.highContrastBorders ? 1.5 : 1.15,
+                    width: controller.highContrastBorders ? 1.5 : 1.0,
                   ),
                 ),
                 child: Column(
@@ -242,13 +275,14 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                   children: [
                     Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: isCompact ? 12 : 18,
-                        vertical: _mobileMenuOpen ? 14 : 8,
+                        horizontal: isCompact ? 10 : 16,
+                        vertical: _mobileMenuOpen ? 12 : 6,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(
                                 child: Align(
@@ -257,63 +291,24 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                     header: true,
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
                                       children: [
-                                        Container(
-                                          width: 36,
-                                          height: 36,
-                                          decoration: const BoxDecoration(
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                              colors: [
-                                                LightIslandColors.brandCrimson,
-                                                Color(0xFF991B1B),
-                                              ],
-                                            ),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: const Text(
-                                            'HS',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ),
+                                        const HsBrandLogo(size: 36),
                                         const SizedBox(width: 10),
                                         Flexible(
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              const Text(
-                                                'Rokok HS',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 13.5,
-                                                  color: LightIslandColors
-                                                      .textPrimary,
-                                                ),
-                                              ),
-                                              if (showInlineNav)
-                                                const Text(
-                                                  'Aceh • Lhokseumawe',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: LightIslandColors
-                                                        .textMuted,
-                                                  ),
-                                                ),
-                                            ],
+                                          child: Text(
+                                            showInlineNav
+                                                ? 'Rokok HS • Lhokseumawe'
+                                                : 'Rokok HS',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 14,
+                                              color:
+                                                  LightIslandColors.textPrimary,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -321,27 +316,36 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
                               if (showInlineNav) ...[
                                 TextButton(
-                                  onPressed: () =>
-                                      _scrollToSection(_historyKey),
+                                  onPressed: () => _scrollToSection(
+                                    _historyKey,
+                                    fallbackFraction: 0.28,
+                                  ),
                                   child: Text(strings.historyNav),
                                 ),
                                 TextButton(
-                                  onPressed: () => _scrollToSection(_visionKey),
+                                  onPressed: () => _scrollToSection(
+                                    _visionKey,
+                                    fallbackFraction: 0.50,
+                                  ),
                                   child: Text(strings.visionNav),
                                 ),
                                 TextButton(
-                                  onPressed: () =>
-                                      _scrollToSection(_productsKey),
+                                  onPressed: () => _scrollToSection(
+                                    _productsKey,
+                                    fallbackFraction: 0.72,
+                                  ),
                                   child: Text(strings.productsNav),
                                 ),
                                 TextButton(
-                                  onPressed: () => _scrollToSection(_faqKey),
+                                  onPressed: () => _scrollToSection(
+                                    _faqKey,
+                                    fallbackFraction: 0.92,
+                                  ),
                                   child: Text(strings.faqNav),
                                 ),
-                                const SizedBox(width: 6),
+                                const SizedBox(width: 4),
                               ],
                               Tooltip(
                                 message: strings.isId
@@ -367,14 +371,14 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   child: Text(strings.isId ? 'ID' : 'EN'),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6),
                               if (!isCompact)
                                 ..._buildDesktopAuthActions(
                                   controller,
                                   strings,
                                 ),
                               if (showMenuButton) ...[
-                                if (!isCompact) const SizedBox(width: 6),
+                                if (!isCompact) const SizedBox(width: 4),
                                 IconButton(
                                   tooltip: strings.isId
                                       ? 'Menu Navigasi'
@@ -392,7 +396,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                             ],
                           ),
                           if (showMenuButton && _mobileMenuOpen) ...[
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 10),
                             const Divider(),
                             const SizedBox(height: 10),
                             Wrap(
@@ -401,30 +405,38 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                               children: [
                                 ActionChip(
                                   label: Text(strings.historyNav),
-                                  onPressed: () =>
-                                      _scrollToSection(_historyKey),
+                                  onPressed: () => _scrollToSection(
+                                    _historyKey,
+                                    fallbackFraction: 0.28,
+                                  ),
                                 ),
                                 ActionChip(
                                   label: Text(strings.visionNav),
-                                  onPressed: () => _scrollToSection(_visionKey),
+                                  onPressed: () => _scrollToSection(
+                                    _visionKey,
+                                    fallbackFraction: 0.50,
+                                  ),
                                 ),
                                 ActionChip(
                                   label: Text(strings.productsNav),
-                                  onPressed: () =>
-                                      _scrollToSection(_productsKey),
+                                  onPressed: () => _scrollToSection(
+                                    _productsKey,
+                                    fallbackFraction: 0.72,
+                                  ),
                                 ),
                                 ActionChip(
                                   label: Text(strings.faqNav),
-                                  onPressed: () => _scrollToSection(_faqKey),
+                                  onPressed: () => _scrollToSection(
+                                    _faqKey,
+                                    fallbackFraction: 0.92,
+                                  ),
                                 ),
                               ],
                             ),
                             if (isCompact) ...[
                               const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: _buildDesktopAuthActions(
+                              Row(
+                                children: _buildCompactAuthRow(
                                   controller,
                                   strings,
                                 ),
@@ -434,20 +446,24 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                         ],
                       ),
                     ),
-                    // Subtle high-tech scroll-progress glass hairline
                     if (!_mobileMenuOpen)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 28),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: _scrollProgress,
-                            minHeight: 2.5,
-                            backgroundColor: Colors.transparent,
-                            color: LightIslandColors.techCyan.withValues(
-                              alpha: 0.65,
-                            ),
-                          ),
+                        child: ValueListenableBuilder<double>(
+                          valueListenable: _scrollProgress,
+                          builder: (context, progress, _) {
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 2.5,
+                                backgroundColor: Colors.transparent,
+                                color: LightIslandColors.techCyan.withValues(
+                                  alpha: 0.70,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                   ],
@@ -458,6 +474,38 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildCompactAuthRow(
+    AppUiController controller,
+    AppStrings strings,
+  ) {
+    if (controller.isAuthenticated) {
+      return [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: () => controller.showPublicLanding(false),
+            icon: const Icon(Icons.dashboard_rounded, size: 18),
+            label: Text(strings.openWorkspace),
+          ),
+        ),
+      ];
+    }
+    return [
+      Expanded(
+        child: OutlinedButton(
+          onPressed: () => controller.openAuth(AuthViewMode.login),
+          child: Text(strings.loginLabel),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: FilledButton(
+          onPressed: () => controller.openAuth(AuthViewMode.register),
+          child: Text(strings.registerLabel),
+        ),
+      ),
+    ];
   }
 
   List<Widget> _buildDesktopAuthActions(
@@ -511,31 +559,93 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   ) {
     final isWideOrDesktop =
         bp == DeviceBreakpoint.expanded || bp == DeviceBreakpoint.wide;
+    final isCompact = bp == DeviceBreakpoint.compact;
+
+    final heroCtas = isCompact
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        if (controller.isAuthenticated) {
+                          controller.showPublicLanding(false);
+                        } else {
+                          controller.openAuth(AuthViewMode.login);
+                        }
+                      },
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      label: Text(
+                        controller.isAuthenticated
+                            ? controller.strings.openWorkspace
+                            : (isId ? 'Masuk Portal' : 'Sign In'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => controller.openAuth(AuthViewMode.register),
+                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                      label: Text(isId ? 'Daftar Mitra' : 'Register'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => _scrollToSection(_historyKey),
+                icon: const Icon(Icons.history_edu_rounded, size: 18),
+                label: Text(isId ? 'Sejarah Kami' : 'Our History'),
+              ),
+            ],
+          )
+        : Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                onPressed: () {
+                  if (controller.isAuthenticated) {
+                    controller.showPublicLanding(false);
+                  } else {
+                    controller.openAuth(AuthViewMode.login);
+                  }
+                },
+                icon: const Icon(Icons.login_rounded),
+                label: Text(
+                  controller.isAuthenticated
+                      ? controller.strings.openWorkspace
+                      : (isId ? 'Masuk Portal' : 'Sign In'),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => controller.openAuth(AuthViewMode.register),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: Text(isId ? 'Daftar Mitra' : 'Register Partner'),
+              ),
+              TextButton.icon(
+                onPressed: () => _scrollToSection(_historyKey),
+                icon: const Icon(Icons.history_edu_rounded),
+                label: Text(isId ? 'Sejarah Kami' : 'Our History'),
+              ),
+            ],
+          );
 
     final heroNarrative = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            HighTechLivePulse(
-              animate: animateAmbient,
-              label: isId
-                  ? 'DISTRIBUSI TERPADU • KOTA LHOKSEUMAWE'
-                  : 'INTEGRATED SUPPLY CHAIN • LHOKSEUMAWE',
-            ),
-            StatusPill(
-              label: isId
-                  ? '21+ Dewasa • Cukai Resmi'
-                  : '21+ Adults • Excise Verified',
-              tone: StatusTone.warning,
-              icon: Icons.verified_user_rounded,
-            ),
-          ],
+        // Single crisp eyebrow pill (prevents multi-badge wrapping clutter)
+        HighTechLivePulse(
+          animate: animateAmbient,
+          label: isId
+              ? 'DISTRIBUSI TERPADU • ACEH 21+'
+              : 'INTEGRATED SUPPLY CHAIN • ACEH 21+',
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Text(
           isId
               ? 'Inovasi Distribusi, Logistik & Keuangan Terintegrasi Rokok HS Aceh'
@@ -552,54 +662,22 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
           ),
         ),
         const SizedBox(height: 20),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            FilledButton.icon(
-              onPressed: () {
-                if (controller.isAuthenticated) {
-                  controller.showPublicLanding(false);
-                } else {
-                  controller.openAuth(AuthViewMode.login);
-                }
-              },
-              icon: const Icon(Icons.login_rounded),
-              label: Text(
-                controller.isAuthenticated
-                    ? controller.strings.openWorkspace
-                    : (isId ? 'Masuk Portal' : 'Sign In'),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => controller.openAuth(AuthViewMode.register),
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: Text(
-                isId ? 'Daftar Mitra' : 'Register Partner',
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => _scrollToSection(_historyKey),
-              icon: const Icon(Icons.history_edu_rounded),
-              label: Text(
-                isId ? 'Sejarah Kami' : 'Our History',
-              ),
-            ),
-          ],
-        ),
+        heroCtas,
       ],
     );
 
-    final telemetryPreview = _buildDigitalCommandPreview(
-      context,
-      controller,
-      isId,
-      animateAmbient,
+    final rightShowcase = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HsHeroBrandArtwork(height: isCompact ? 156 : 168),
+        const SizedBox(height: 14),
+        _buildDigitalCommandPreview(context, controller, isId, animateAmbient),
+      ],
     );
 
     return LightIslandCard(
       highContrast: controller.highContrastBorders,
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isCompact ? 18 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -609,13 +687,13 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
               children: [
                 Expanded(flex: 6, child: heroNarrative),
                 const SizedBox(width: 24),
-                Expanded(flex: 5, child: telemetryPreview),
+                Expanded(flex: 5, child: rightShowcase),
               ],
             )
           else ...[
             heroNarrative,
             const SizedBox(height: 20),
-            telemetryPreview,
+            rightShowcase,
           ],
           const SizedBox(height: 22),
           ResponsiveIslandGrid(
@@ -670,27 +748,28 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
         : const ['Districts', 'Fleet', 'Auto-Ledger'];
 
     return SubIslandTile(
-      backgroundColor: const Color(0xCCFFFFFF),
+      backgroundColor: Colors.white,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Text(
-                isId
-                    ? 'Pratinjau Digital Live'
-                    : 'Live Digital Command Preview',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13.5,
-                  color: LightIslandColors.textPrimary,
+              Expanded(
+                child: Text(
+                  isId
+                      ? 'Pratinjau Digital Live'
+                      : 'Live Digital Command Preview',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                    color: LightIslandColors.textPrimary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               HighTechLivePulse(
                 animate: animateAmbient,
                 color: LightIslandColors.success,
@@ -699,23 +778,35 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
             ],
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (int i = 0; i < tabs.length; i++)
-                ChoiceChip(
-                  label: Text(tabs[i]),
-                  selected: _previewTabIndex == i,
-                  onSelected: (_) => setState(() => _previewTabIndex = i),
-                ),
-            ],
+          // Clean single-row segmented control (no messy wrap)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: LightIslandColors.subIslandSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: LightIslandColors.border),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (int i = 0; i < tabs.length; i++) ...[
+                    _PreviewSegmentButton(
+                      label: tabs[i],
+                      selected: _previewTabIndex == i,
+                      onTap: () => setState(() => _previewTabIndex = i),
+                    ),
+                    if (i < tabs.length - 1) const SizedBox(width: 4),
+                  ],
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 14),
           AnimatedSwitcher(
             duration: reducedMotion
                 ? Duration.zero
-                : const Duration(milliseconds: 240),
+                : const Duration(milliseconds: 220),
             child: switch (_previewTabIndex) {
               0 => Column(
                 key: const ValueKey('preview_districts'),
@@ -738,15 +829,14 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                         ),
                         Text(
                           row.$3,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
+                          style: LightIslandTheme.tabularNumeric(
                             fontSize: 12,
                             color: LightIslandColors.techCyan,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: LinearProgressIndicator(
@@ -800,16 +890,12 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                   const SizedBox(height: 10),
                   Text(
                     'Debet: Kas / Bank BSI   Rp 57.600.000',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
+                    style: LightIslandTheme.tabularNumeric(fontSize: 12.5),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Kredit: Piutang Outlet  Rp 57.600.000',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                    style: LightIslandTheme.tabularNumeric(
                       fontSize: 12.5,
                       color: LightIslandColors.success,
                     ),
@@ -1171,9 +1257,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                         const SizedBox(height: 6),
                         Text(
                           p.$3,
-                          style: const TextStyle(
+                          style: LightIslandTheme.tabularNumeric(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
                             color: LightIslandColors.brandCrimson,
                           ),
                         ),
@@ -1319,7 +1404,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
               const SizedBox(height: 10),
               const _ContactRow(
                 icon: Icons.location_city_rounded,
-                text: 'Jl. Merdeka Timur, Kec. Banda Sakti, Kota Lhokseumawe, Provinsi Aceh 24351',
+                text:
+                    'Jl. Merdeka Timur, Kec. Banda Sakti, Kota Lhokseumawe, Provinsi Aceh 24351',
               ),
               const SizedBox(height: 8),
               _ContactRow(
@@ -1342,7 +1428,9 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                     onPressed: () => controller.openAuth(AuthViewMode.register),
                     icon: const Icon(Icons.handshake_rounded),
                     label: Text(
-                      isId ? 'Ajukan Kemitraan Sekarang' : 'Apply for Partnership',
+                      isId
+                          ? 'Ajukan Kemitraan Sekarang'
+                          : 'Apply for Partnership',
                     ),
                   ),
                   OutlinedButton.icon(
@@ -1396,6 +1484,53 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   }
 }
 
+class _PreviewSegmentButton extends StatelessWidget {
+  const _PreviewSegmentButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: LightIslandMetrics.minTouchTarget,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: selected ? Border.all(color: LightIslandColors.border) : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: selected
+                  ? LightIslandColors.brandCrimson
+                  : LightIslandColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MetricSubTile extends StatelessWidget {
   const _MetricSubTile({
     required this.title,
@@ -1436,6 +1571,7 @@ class _MetricSubTile extends StatelessWidget {
             value,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 4),

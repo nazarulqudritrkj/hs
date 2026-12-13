@@ -14,11 +14,19 @@ class AccessibilityFlexibilityView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isId = controller.language == AppLanguage.id;
+    final bp = ResponsiveLayout.of(context);
+    final pad = ResponsiveLayout.pagePadding(bp);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LightIslandCard(
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(pad.left, 10, pad.right, pad.bottom),
+          sliver: SliverToBoxAdapter(
+            child: CenteredConstrainedContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LightIslandCard(
           highContrast: controller.highContrastBorders,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +197,11 @@ class AccessibilityFlexibilityView extends StatelessWidget {
               ),
             ),
           ],
+        ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );

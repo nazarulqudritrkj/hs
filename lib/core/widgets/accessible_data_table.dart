@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/light_island_theme.dart';
 import '../responsive/responsive_layout.dart';
 import 'light_island_card.dart';
+import 'loading_skeleton.dart';
 
 /// Column definition for [AccessibleDataCollection].
 class ResponsiveColumn<T> {
@@ -20,8 +21,7 @@ class ResponsiveColumn<T> {
 
 /// Adaptive data collection:
 /// - Desktop & Wide (>= 1024px): Renders a crisp Light Island table.
-/// - Mobile & Tablet (< 1024px): Automatically morphs into stacked Light Island
-///   cards to eliminate cramped horizontal table scrolling.
+/// - Mobile & Tablet (< 1024px): Uses lazy stacked Light Island cards.
 class AccessibleDataCollection<T> extends StatelessWidget {
   const AccessibleDataCollection({
     super.key,
@@ -30,7 +30,7 @@ class AccessibleDataCollection<T> extends StatelessWidget {
     required this.cardTitleBuilder,
     this.cardTrailingBuilder,
     this.highContrast = false,
-    this.emptyText = 'Tidak ada data',
+    this.emptyText = 'Tidak ada data transaksi pada filter ini.',
   });
 
   final List<T> items;
@@ -40,25 +40,106 @@ class AccessibleDataCollection<T> extends StatelessWidget {
   final bool highContrast;
   final String emptyText;
 
-  @override
-  Widget build(BuildContext context) {
+  /// Builds a sliver-native collection so parent [CustomScrollView] avoids
+  /// eager `Column` builds and `shrinkWrap: true` overhead at 60 FPS.
+  Widget buildSliver(BuildContext context) {
     if (items.isEmpty) {
-      return LightIslandCard(
-        highContrast: highContrast,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(emptyText),
-          ),
+      return SliverToBoxAdapter(
+        child: EmptyStateIsland(
+          title: 'Belum Ada Data',
+          subtitle: emptyText,
         ),
       );
     }
 
     final bp = ResponsiveLayout.of(context);
     if (bp == DeviceBreakpoint.compact || bp == DeviceBreakpoint.medium) {
-      return _buildMobileCards(context);
+      return SliverList.separated(
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) => _buildSingleCard(context, items[index]),
+      );
+    }
+
+    return SliverToBoxAdapter(child: _buildDesktopTable(context));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return EmptyStateIsland(
+        title: 'Belum Ada Data',
+        subtitle: emptyText,
+      );
+    }
+
+    final bp = ResponsiveLayout.of(context);
+    if (bp == DeviceBreakpoint.compact || bp == DeviceBreakpoint.medium) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            _buildSingleCard(context, items[i]),
+            if (i < items.length - 1) const SizedBox(height: 12),
+          ],
+        ],
+      );
     }
     return _buildDesktopTable(context);
+  }
+
+  Widget _buildSingleCard(BuildContext context, T item) {
+    return LightIslandCard(
+      padding: const EdgeInsets.all(16),
+      highContrast: highContrast,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  cardTitleBuilder(item),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              if (cardTrailingBuilder != null)
+                cardTrailingBuilder!(context, item),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(),
+          const SizedBox(height: 10),
+          for (final col in columns.where((c) => !c.isPrimary))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 112,
+                    child: Text(
+                      col.header,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: LightIslandColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: col.cellBuilder(context, item),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _buildDesktopTable(BuildContext context) {
@@ -132,68 +213,6 @@ class AccessibleDataCollection<T> extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildMobileCards(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (int i = 0; i < items.length; i++) ...[
-          LightIslandCard(
-            padding: const EdgeInsets.all(16),
-            highContrast: highContrast,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        cardTitleBuilder(items[i]),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    if (cardTrailingBuilder != null)
-                      cardTrailingBuilder!(context, items[i]),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 10),
-                for (final col in columns.where((c) => !c.isPrimary))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 112,
-                          child: Text(
-                            col.header,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: LightIslandColors.textMuted,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: col.cellBuilder(context, items[i]),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (i < items.length - 1) const SizedBox(height: 12),
-        ],
-      ],
     );
   }
 }

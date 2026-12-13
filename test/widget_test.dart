@@ -8,6 +8,7 @@ import 'package:sistemkeuanganhs/app/l10n/app_strings.dart';
 import 'package:sistemkeuanganhs/app/theme/light_island_theme.dart';
 import 'package:sistemkeuanganhs/core/services/supabase_service.dart';
 import 'package:sistemkeuanganhs/core/state/app_ui_controller.dart';
+import 'package:sistemkeuanganhs/core/widgets/hs_brand_logo.dart';
 import 'package:sistemkeuanganhs/core/widgets/liquid_glass_kit.dart';
 import 'package:sistemkeuanganhs/features/auth/auth_page.dart';
 import 'package:sistemkeuanganhs/features/landing/landing_portal_page.dart';
@@ -207,11 +208,38 @@ void main() {
         Size(1280, 800),
         Size(1600, 900),
       ]) {
-        await pumpAtSize(tester, size, controller: controller);
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          SistemKeuanganHsApp(
+            key: ValueKey('landing_${size.width}'),
+            controller: controller,
+          ),
+        );
+        await tester.pumpAndSettle();
+
         expect(find.byType(LandingPortalPage), findsOneWidget);
+        expect(find.byType(HsBrandLogo), findsOneWidget);
+        expect(find.byType(HsHeroBrandArtwork), findsOneWidget);
+
+        // Scroll lazily built slivers into view to verify History & FAQ
+        await tester.scrollUntilVisible(
+          find.text('Perjalanan & Evolusi Rokok HS di Provinsi Aceh'),
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(
           find.text('Perjalanan & Evolusi Rokok HS di Provinsi Aceh'),
           findsOneWidget,
+        );
+
+        await tester.scrollUntilVisible(
+          find.text('Pertanyaan Umum (FAQ)'),
+          400,
+          scrollable: find.byType(Scrollable).first,
         );
         expect(find.text('Pertanyaan Umum (FAQ)'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -254,6 +282,15 @@ void main() {
       expect(controller.currentUser?.isSupabaseLive, isTrue);
       expect(controller.currentUser?.fullName, 'Bang Rasyid');
       expect(controller.supabaseDataSynced, isTrue);
+
+      await tester.scrollUntilVisible(
+        find.text('DO-SUPA-9901'),
+        350,
+        scrollable: find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
       expect(find.text('DO-SUPA-9901'), findsOneWidget);
       expect(find.text('UD Pase Raya Live'), findsOneWidget);
 
@@ -382,10 +419,26 @@ void main() {
       await pumpAtSize(tester, const Size(1280, 800), controller: controller);
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byType(Table),
+        350,
+        scrollable: find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
       expect(find.byType(Table), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await pumpAtSize(tester, const Size(1600, 900), controller: controller);
+      await tester.scrollUntilVisible(
+        find.byType(Table),
+        350,
+        scrollable: find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
       expect(find.byType(Table), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

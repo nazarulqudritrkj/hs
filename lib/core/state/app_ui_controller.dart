@@ -51,7 +51,9 @@ class AppUiController extends ChangeNotifier {
                 district: 'Banda Sakti',
                 businessName: 'Kantor Cabang Utama Rokok HS',
               )
-            : null;
+            : null {
+    _recomputeDerivedMetrics();
+  }
 
   final bool ambientAnimationsEnabled;
   final SupabaseService _supabaseService;
@@ -433,6 +435,20 @@ class AppUiController extends ChangeNotifier {
   bool _supabaseDataSynced = false;
   bool _isLogisticsBusy = false;
 
+  // Precomputed/memoized UI metrics (updated outside build())
+  List<DeliveryOrderRecord> _filteredShipments = const [];
+  int _totalFilteredPacks = 0;
+  List<InventoryBatchRecord> _fefoSortedBatches = const [];
+  double _totalFleetExpenseIdr = 0;
+  List<OutletRecord> _outletsWithReceivable = const [];
+  double _bsiBalanceIdr = 0;
+  double _bankAcehBalanceIdr = 0;
+  double _totalReceivableIdr = 0;
+  double _revenueIdr = 0;
+  double _cogsIdr = 0;
+  double _grossMarginPct = 0;
+  double _netOperatingIncomeIdr = 0;
+
   DynamicIslandMode _islandMode = DynamicIslandMode.liveActivity;
   String _liveActivityText =
       'Armada BL-8821-HS • Muara Dua (68% rute selesai)';
@@ -481,11 +497,57 @@ class AppUiController extends ChangeNotifier {
   bool get supabaseDataSynced => _supabaseDataSynced;
   bool get isLogisticsBusy => _isLogisticsBusy;
 
-  /// Batches sorted in FEFO order (earliest received first) with qty > 0.
-  List<InventoryBatchRecord> get fefoSortedBatches {
-    final copy = List<InventoryBatchRecord>.of(_batches)
+  // Precomputed getters (O(1) inside build)
+  List<DeliveryOrderRecord> get filteredShipments => _filteredShipments;
+  int get totalFilteredPacks => _totalFilteredPacks;
+  List<InventoryBatchRecord> get fefoSortedBatches => _fefoSortedBatches;
+  double get totalFleetExpenseIdr => _totalFleetExpenseIdr;
+  List<OutletRecord> get outletsWithReceivable => _outletsWithReceivable;
+  double get bsiBalanceIdr => _bsiBalanceIdr;
+  double get bankAcehBalanceIdr => _bankAcehBalanceIdr;
+  double get totalReceivableIdr => _totalReceivableIdr;
+  double get revenueIdr => _revenueIdr;
+  double get cogsIdr => _cogsIdr;
+  double get grossMarginPct => _grossMarginPct;
+  double get netOperatingIncomeIdr => _netOperatingIncomeIdr;
+
+  void _recomputeDerivedMetrics() {
+    _filteredShipments = _selectedDistrict == 'Semua Kecamatan'
+        ? List.unmodifiable(_shipments)
+        : List.unmodifiable(
+            _shipments.where((s) => s.district == _selectedDistrict),
+          );
+    _totalFilteredPacks = _filteredShipments.fold<int>(
+      0,
+      (sum, item) => sum + item.qtyPacks,
+    );
+    final sortedBatches = List<InventoryBatchRecord>.of(_batches)
       ..sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
-    return copy;
+    _fefoSortedBatches = List.unmodifiable(sortedBatches);
+    _totalFleetExpenseIdr = _fleetExpenses.fold<double>(
+      0,
+      (sum, e) => sum + e.amountIdr,
+    );
+    _outletsWithReceivable = List.unmodifiable(
+      _outlets.where((o) => o.receivableBalanceIdr > 0),
+    );
+
+    double balanceOf(String code) {
+      for (final a in _ledgerAccounts) {
+        if (a.accountCode == code) return a.currentBalanceIdr;
+      }
+      return 0;
+    }
+
+    _bsiBalanceIdr = balanceOf('1102');
+    _bankAcehBalanceIdr = balanceOf('1103');
+    _totalReceivableIdr = balanceOf('1201');
+    _revenueIdr = balanceOf('4101');
+    _cogsIdr = balanceOf('5101');
+    _grossMarginPct = _revenueIdr <= 0
+        ? 0.0
+        : ((_revenueIdr - _cogsIdr) / _revenueIdr * 100.0);
+    _netOperatingIncomeIdr = _revenueIdr - _cogsIdr - _totalFleetExpenseIdr;
   }
 
   DynamicIslandMode get islandMode => _islandMode;
@@ -689,6 +751,7 @@ class AppUiController extends ChangeNotifier {
       }
     } finally {
       _isLogisticsBusy = false;
+      _recomputeDerivedMetrics();
       notifyListeners();
     }
   }
@@ -753,6 +816,7 @@ class AppUiController extends ChangeNotifier {
           ? 'Stok pita cukai $batchCode berhasil dicatat'
           : 'Excise batch $batchCode recorded',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -850,6 +914,7 @@ class AppUiController extends ChangeNotifier {
           ? 'Mutasi FEFO ke Armada BL-8821-HS berhasil'
           : 'FEFO transfer to Fleet BL-8821-HS succeeded',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
     return true;
   }
@@ -905,6 +970,7 @@ class AppUiController extends ChangeNotifier {
           ? 'Surat Jalan ${persisted.code} diterbitkan'
           : 'Delivery Order ${persisted.code} issued',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -966,6 +1032,7 @@ class AppUiController extends ChangeNotifier {
           ? 'POD Digital $orderCode terverifikasi ($gpsCoords)'
           : 'Digital POD $orderCode verified ($gpsCoords)',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -1007,6 +1074,7 @@ class AppUiController extends ChangeNotifier {
           ? 'Biaya $category ($fleetPlate) dicatat: ${record.formattedIdr}'
           : '$category expense ($fleetPlate) recorded: ${record.formattedIdr}',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -1160,6 +1228,7 @@ class AppUiController extends ChangeNotifier {
           ? 'Retur ${ret.returnCode} & Nota Kredit ${ret.formattedIdr} tercatat'
           : 'Return ${ret.returnCode} & Credit Note ${ret.formattedIdr} posted',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -1205,6 +1274,7 @@ class AppUiController extends ChangeNotifier {
           ? 'Setoran ${formatRupiah(applied)} dari ${outlet.name} terjurnal'
           : 'Settlement ${formatRupiah(applied)} from ${outlet.name} posted',
     );
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -1304,6 +1374,7 @@ class AppUiController extends ChangeNotifier {
     }).toList();
 
     _journalEntries = [entry, ..._journalEntries];
+    _recomputeDerivedMetrics();
 
     final token = _accessToken;
     if (token != null && token.isNotEmpty && !_offlineSimulation) {
@@ -1393,6 +1464,7 @@ class AppUiController extends ChangeNotifier {
     _ledgerAccounts = List.of(defaultLedgerAccounts);
     _journalEntries = List.of(defaultJournalEntries);
     _islandMode = DynamicIslandMode.liveActivity;
+    _recomputeDerivedMetrics();
     notifyListeners();
   }
 
@@ -1407,6 +1479,7 @@ class AppUiController extends ChangeNotifier {
 
   void setDistrict(String district) {
     _selectedDistrict = district;
+    _recomputeDerivedMetrics();
     triggerFeedback(
       _language == AppLanguage.id
           ? 'Filter wilayah aktif: $district'
