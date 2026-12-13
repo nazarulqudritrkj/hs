@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/router/app_route_config.dart';
 import '../../app/theme/light_island_theme.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/state/app_ui_controller.dart';
@@ -31,11 +32,33 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
   final ValueNotifier<double> _scrollProgress = ValueNotifier<double>(0.0);
   bool _mobileMenuOpen = false;
   int _previewTabIndex = 0;
+  int _lastScrollSectionNonce = -1;
 
   @override
   void initState() {
     super.initState();
+    _lastScrollSectionNonce = widget.controller.scrollSectionNonce;
+    widget.controller.addListener(_handleControllerNavigation);
     _scrollController.addListener(_handleScroll);
+    if (widget.controller.publicSection != HsPublicSection.hero) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _scrollToTargetSection(widget.controller.publicSection);
+        }
+      });
+    }
+  }
+
+  void _handleControllerNavigation() {
+    final nonce = widget.controller.scrollSectionNonce;
+    if (nonce != _lastScrollSectionNonce) {
+      _lastScrollSectionNonce = nonce;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _scrollToTargetSection(widget.controller.publicSection);
+        }
+      });
+    }
   }
 
   void _handleScroll() {
@@ -52,10 +75,56 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
 
   @override
   void dispose() {
+    widget.controller.removeListener(_handleControllerNavigation);
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
     _scrollProgress.dispose();
     super.dispose();
+  }
+
+  Future<void> _scrollToTargetSection(HsPublicSection section) async {
+    if (_mobileMenuOpen && mounted) {
+      setState(() => _mobileMenuOpen = false);
+    }
+    if (section == HsPublicSection.hero) {
+      final reducedMotion = widget.controller.effectiveReducedMotion(context);
+      final duration =
+          reducedMotion ? Duration.zero : const Duration(milliseconds: 380);
+      if (!_scrollController.hasClients) return;
+      if (duration == Duration.zero) {
+        _scrollController.jumpTo(0);
+      } else {
+        await _scrollController.animateTo(
+          0,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
+    return switch (section) {
+      HsPublicSection.hero => Future<void>.value(),
+      HsPublicSection.history => _scrollToSection(
+          _historyKey,
+          fallbackFraction: 0.28,
+        ),
+      HsPublicSection.vision => _scrollToSection(
+          _visionKey,
+          fallbackFraction: 0.50,
+        ),
+      HsPublicSection.products => _scrollToSection(
+          _productsKey,
+          fallbackFraction: 0.72,
+        ),
+      HsPublicSection.faq => _scrollToSection(
+          _faqKey,
+          fallbackFraction: 0.92,
+        ),
+    };
+  }
+
+  void _navigateToSection(HsPublicSection section) {
+    widget.controller.openLandingSection(section);
   }
 
   Future<void> _scrollToSection(
@@ -289,61 +358,94 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   alignment: Alignment.centerLeft,
                                   child: Semantics(
                                     header: true,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        const HsBrandLogo(size: 36),
-                                        const SizedBox(width: 10),
-                                        Flexible(
-                                          child: Text(
-                                            showInlineNav
-                                                ? 'Rokok HS • Lhokseumawe'
-                                                : 'Rokok HS',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 14,
-                                              color:
-                                                  LightIslandColors.textPrimary,
-                                            ),
+                                    button: true,
+                                    label: strings.isId
+                                        ? 'Rokok HS Lhokseumawe • Beranda'
+                                        : 'Rokok HS Lhokseumawe • Home',
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(999),
+                                      onTap: () => _navigateToSection(
+                                        HsPublicSection.hero,
+                                      ),
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          minHeight: 48,
+                                          minWidth: 48,
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 6,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.center,
+                                            children: [
+                                              const HsBrandLogo(size: 36),
+                                              const SizedBox(width: 10),
+                                              Flexible(
+                                                child: Text(
+                                                  showInlineNav
+                                                      ? 'Rokok HS • Lhokseumawe'
+                                                      : 'Rokok HS',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 14,
+                                                    color: LightIslandColors
+                                                        .textPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                               if (showInlineNav) ...[
-                                TextButton(
-                                  onPressed: () => _scrollToSection(
-                                    _historyKey,
-                                    fallbackFraction: 0.28,
-                                  ),
-                                  child: Text(strings.historyNav),
+                                _TopSectionNavButton(
+                                  label: strings.isId ? 'Beranda' : 'Home',
+                                  isActive: controller.publicSection ==
+                                      HsPublicSection.hero,
+                                  onPressed: () =>
+                                      _navigateToSection(HsPublicSection.hero),
                                 ),
-                                TextButton(
-                                  onPressed: () => _scrollToSection(
-                                    _visionKey,
-                                    fallbackFraction: 0.50,
+                                _TopSectionNavButton(
+                                  label: strings.historyNav,
+                                  isActive: controller.publicSection ==
+                                      HsPublicSection.history,
+                                  onPressed: () => _navigateToSection(
+                                    HsPublicSection.history,
                                   ),
-                                  child: Text(strings.visionNav),
                                 ),
-                                TextButton(
-                                  onPressed: () => _scrollToSection(
-                                    _productsKey,
-                                    fallbackFraction: 0.72,
+                                _TopSectionNavButton(
+                                  label: strings.visionNav,
+                                  isActive: controller.publicSection ==
+                                      HsPublicSection.vision,
+                                  onPressed: () => _navigateToSection(
+                                    HsPublicSection.vision,
                                   ),
-                                  child: Text(strings.productsNav),
                                 ),
-                                TextButton(
-                                  onPressed: () => _scrollToSection(
-                                    _faqKey,
-                                    fallbackFraction: 0.92,
+                                _TopSectionNavButton(
+                                  label: strings.productsNav,
+                                  isActive: controller.publicSection ==
+                                      HsPublicSection.products,
+                                  onPressed: () => _navigateToSection(
+                                    HsPublicSection.products,
                                   ),
-                                  child: Text(strings.faqNav),
+                                ),
+                                _TopSectionNavButton(
+                                  label: strings.faqNav,
+                                  isActive: controller.publicSection ==
+                                      HsPublicSection.faq,
+                                  onPressed: () =>
+                                      _navigateToSection(HsPublicSection.faq),
                                 ),
                                 const SizedBox(width: 4),
                               ],
@@ -404,32 +506,32 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                               runSpacing: 8,
                               children: [
                                 ActionChip(
+                                  label: Text(strings.isId ? 'Beranda' : 'Home'),
+                                  onPressed: () =>
+                                      _navigateToSection(HsPublicSection.hero),
+                                ),
+                                ActionChip(
                                   label: Text(strings.historyNav),
-                                  onPressed: () => _scrollToSection(
-                                    _historyKey,
-                                    fallbackFraction: 0.28,
+                                  onPressed: () => _navigateToSection(
+                                    HsPublicSection.history,
                                   ),
                                 ),
                                 ActionChip(
                                   label: Text(strings.visionNav),
-                                  onPressed: () => _scrollToSection(
-                                    _visionKey,
-                                    fallbackFraction: 0.50,
+                                  onPressed: () => _navigateToSection(
+                                    HsPublicSection.vision,
                                   ),
                                 ),
                                 ActionChip(
                                   label: Text(strings.productsNav),
-                                  onPressed: () => _scrollToSection(
-                                    _productsKey,
-                                    fallbackFraction: 0.72,
+                                  onPressed: () => _navigateToSection(
+                                    HsPublicSection.products,
                                   ),
                                 ),
                                 ActionChip(
                                   label: Text(strings.faqNav),
-                                  onPressed: () => _scrollToSection(
-                                    _faqKey,
-                                    fallbackFraction: 0.92,
-                                  ),
+                                  onPressed: () =>
+                                      _navigateToSection(HsPublicSection.faq),
                                 ),
                               ],
                             ),
@@ -596,7 +698,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
               ),
               const SizedBox(height: 8),
               TextButton.icon(
-                onPressed: () => _scrollToSection(_historyKey),
+                onPressed: () => _navigateToSection(HsPublicSection.history),
                 icon: const Icon(Icons.history_edu_rounded, size: 18),
                 label: Text(isId ? 'Sejarah Kami' : 'Our History'),
               ),
@@ -628,7 +730,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                 label: Text(isId ? 'Daftar Mitra' : 'Register Partner'),
               ),
               TextButton.icon(
-                onPressed: () => _scrollToSection(_historyKey),
+                onPressed: () => _navigateToSection(HsPublicSection.history),
                 icon: const Icon(Icons.history_edu_rounded),
                 label: Text(isId ? 'Sejarah Kami' : 'Our History'),
               ),
@@ -1619,6 +1721,44 @@ class _ContactRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _TopSectionNavButton extends StatelessWidget {
+  const _TopSectionNavButton({
+    required this.label,
+    required this.isActive,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool isActive;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: isActive
+            ? LightIslandColors.brandCrimson
+            : LightIslandColors.textSecondary,
+        backgroundColor: isActive
+            ? LightIslandColors.brandCrimsonSoft
+            : Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+          fontSize: 13.5,
+        ),
+      ),
     );
   }
 }

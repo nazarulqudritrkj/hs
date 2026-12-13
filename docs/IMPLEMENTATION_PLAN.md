@@ -374,3 +374,103 @@ Seluruh akun dummy di bawah memiliki kata sandi standar uji coba: **`HS@Lhokseum
 | **Driver Logistik** | `driver.hs@rokokhs-aceh.id` | M. Iqbal | Blang Mangat • Armada BL-8821-HS |
 | **Mitra Agen** | `agen.pase@toko.id` | H. Sulaiman | Banda Sakti • UD Sejahtera Mandiri |
 
+---
+
+## 12. Rencana Upgrade Arsitektur URL Routing Profesional & Deep-Linking (`/hs/*`)
+
+### 12.1 Analisis Kondisi Saat Ini & Mengapa URL Router Lebih Profesional
+
+Saat ini `SistemKeuanganHsApp` di `lib/main.dart` masih menggunakan `MaterialApp(home: ...)` yang dikendalikan sepenuhnya oleh state memori di `AppUiController` (`AuthViewMode`, `viewingPublicLanding`, `isAuthenticated`, dan `AppModule`). Akibatnya, saat pengguna berpindah antara Landing Page, Login, Registrasi, maupun modul ERP (Distribusi, Logistik, Keuangan), alamat browser tetap statis di:
+
+`https://nazarulqudritrkj.github.io/hs/`
+
+Mengubah navigasi menjadi **Clean Path-Based URL Routing** (`usePathUrlStrategy()` / `flutter_web_plugins` + `MaterialApp.router` dengan `GoRouter` atau `RouterDelegate` native ringan) membuat aplikasi jauh lebih profesional setara portal korporasi dan ERP modern (*enterprise SaaS*):
+
+1. **URL Bersih Tanpa `#` (Hashless Path URLs):** Mengakses `/hs/beranda`, `/hs/masuk`, `/hs/distribusi`, atau `/hs/keuangan` alih-alih `/hs/#/beranda` atau URL root yang tidak berubah.
+2. **Deep-Linking & Tautan Dapat Dibagikan:** Manajemen, sales, atau calon mitra dapat membuka atau mem-bookmark tautan spesifik langsung (misalnya `/hs/daftar` untuk formulir kemitraan atau `/hs/logistik` untuk monitor armada).
+3. **Dukungan Tombol Back / Forward Browser:** Menekan tombol *Back* atau *Forward* pada Chrome/Edge/Safari mobile berpindah antar halaman/modul secara alami, bukan langsung keluar dari situs.
+4. **Sinkronisasi Judul Tab Browser Dinamis:** Judul `<title>` tab browser otomatis menyesuaikan rute aktif (contoh: `Beranda • Rokok HS Lhokseumawe`, `Masuk Portal • Rokok HS`, `Keuangan & PSAK • Rokok HS`).
+5. **Auth & RBAC Route Guard Otomatis:** Akses langsung ke rute terproteksi (mis. `/hs/keuangan`) saat belum login otomatis diarahkan ke `/hs/masuk?redirect=/hs/keuangan`, lalu dikembalikan ke modul tujuan setelah login berhasil.
+6. **Kompatibilitas Penuh Lazy Loading (`deferred as`):** Rute `/hs/masuk`, `/hs/daftar`, dan shell ERP `/hs/ringkasan`..`/hs/pengaturan` tetap mempertahankan pemuatan bertahap (`loadLibrary()`) sehingga *initial load* `/hs/beranda` tetap ringan.
+
+---
+
+### 12.2 Peta Rute Resmi (URL Taxonomy Standar Korporasi)
+
+Domain & base path GitHub Pages: `https://nazarulqudritrkj.github.io/hs/` *(dengan `<base href="/hs/">` di `web/index.html`)*.
+
+#### A. Rute Publik (*Landing & Brand Showcase*)
+| URL Path | Tujuan Halaman / Bagian | Judul Tab Dinamis (`<title>`) | Keterangan Perilaku |
+| :--- | :--- | :--- | :--- |
+| `/hs/` → redirect ke `/hs/beranda` | Root Entry | `Beranda • Rokok HS Lhokseumawe` | Pengalihan otomatis agar path root tampil bersih & konsisten (`replace`). |
+| `/hs/beranda` | Halaman Utama Korporasi | `Beranda • Rokok HS Lhokseumawe` | Hero section, pratinjau telemetri live, dan ringkasan sistem terpadu. |
+| `/hs/sejarah` | Bagian Sejarah Perusahaan | `Sejarah Kami • Rokok HS Lhokseumawe` | Membuka halaman publik lalu *smooth-scroll* otomatis ke bagian **Sejarah**. |
+| `/hs/visi-misi` | Bagian Visi & Misi | `Visi & Misi • Rokok HS Lhokseumawe` | Membuka halaman publik lalu *smooth-scroll* otomatis ke bagian **Visi & Misi**. |
+| `/hs/produk` | Katalog Produk HS (21+) | `Produk Resmi • Rokok HS Lhokseumawe` | Membuka halaman publik lalu *smooth-scroll* ke katalog SKM/SKT. |
+| `/hs/faq` | Tanya Jawab & Kepatuhan | `FAQ • Rokok HS Lhokseumawe` | Membuka halaman publik lalu *smooth-scroll* ke bagian **FAQ**. |
+
+#### B. Rute Autentikasi & Kemitraan
+| URL Path | Tujuan Halaman | Judul Tab Dinamis (`<title>`) | Keterangan Perilaku |
+| :--- | :--- | :--- | :--- |
+| `/hs/masuk` *(opsional `?redirect=...`)* | Portal Login Multi-Peran | `Masuk Portal • Rokok HS Lhokseumawe` | Memuat `auth_feature` secara deferred; jika sudah login otomatis redirect ke `/hs/ringkasan`. |
+| `/hs/daftar` | Formulir Registrasi Mitra/Staf | `Daftar Mitra • Rokok HS Lhokseumawe` | Membuka tab Registrasi di `AuthPage` lengkap dengan pilihan wilayah Lhokseumawe. |
+
+#### C. Rute Workspace ERP Terautentikasi (Wajib Login + RBAC)
+| URL Path | `AppModule` Terkait | Judul Tab Dinamis (`<title>`) | Keterangan Perilaku |
+| :--- | :--- | :--- | :--- |
+| `/hs/ringkasan` | `AppModule.dashboard` | `Ringkasan • Rokok HS ERP` | Dashboard eksekutif KPI Lhokseumawe & status live Dynamic Island. |
+| `/hs/distribusi` | `AppModule.distribution` | `Distribusi • Rokok HS ERP` | Manajemen outlet, Sales Order, Credit Limit Guard, & retur barang. |
+| `/hs/logistik` | `AppModule.logistics` | `Logistik & WMS • Rokok HS ERP` | Gudang multi-lokasi, batch pita cukai FEFO, Surat Jalan (DO), POD & biaya armada. |
+| `/hs/keuangan` | `AppModule.finance` | `Keuangan & PSAK • Rokok HS ERP` | Buku besar double-entry Auto-Jurnal, Aging AR, rekonsiliasi BSI/Bank Aceh & ekspor CSV. |
+| `/hs/portal` | `AppModule.branding` | `Portal Brand • Rokok HS ERP` | Katalog internal 21+ & verifikasi pengajuan mitra baru. |
+| `/hs/pengaturan` | `AppModule.settings` | `Pengaturan & Aksesibilitas • Rokok HS ERP` | Kontrol skala teks (hingga 200%), kontras tinggi, bahasa ID/EN, & preferensi gerak. |
+| `/hs/*` (rute tidak dikenal) | Halaman 404 Terpandu | `Halaman Tidak Ditemukan • Rokok HS` | Menampilkan halaman *Light Island 404* rapi dengan tombol kembali ke `/hs/beranda` atau `/hs/ringkasan`. |
+
+---
+
+### 12.3 Arsitektur Teknis Implementasi di Flutter Web & GitHub Pages
+
+1. **Strategi URL Tanpa `#` (`PathUrlStrategy`):**
+   - Panggil `usePathUrlStrategy()` (dari `package:flutter_web_plugins/url_strategy.dart` melalui conditional import agar tetap kompilasi bersih di Android/Desktop/Test) sebelum `runApp(...)`.
+   - Keuntungan: tidak menambah dependensi pihak ketiga yang berat bila memilih `RouterDelegate` + `RouteInformationParser` bawaan Flutter, atau menggunakan `go_router` jika membutuhkan nested shell routes yang deklaratif.
+2. **Pilihan Implementasi Router (`lib/app/router/`):**
+   - **Opsi Direkomendasikan (Zero-Bloat / Bundle Optimal): `HsRouterDelegate` + `HsRouteParser` Native Flutter + `RoutePath` Typed Enum/Class:**
+     - Menghindari tambahan ukuran bundle JS/WASM dari paket eksternal sambil tetap mendukung `MaterialApp.router`, sinkronisasi dua arah dengan `AppUiController`, `DeferredRouteSplash`, query parameter `?redirect=...`, serta widget `Title(...)` per rute.
+   - **Opsi Alternatif (`go_router`):**
+     - Cocok apabila ke depan akan menambah banyak sub-rute detail berbasis parameter ID (mis. `/hs/logistik/do/:code` atau `/hs/distribusi/outlet/:id`).
+3. **Perlindungan Hard-Refresh (`F5`) pada GitHub Pages:**
+   - GitHub Pages adalah hosting statis yang mengembalikan `404.html` saat pengguna me-refresh langsung sub-path seperti `/hs/beranda` atau `/hs/keuangan`.
+   - Workflow `.github/workflows/deploy_web.yml` saat ini sudah menjalankan:
+     ```bash
+     flutter build web --release --base-href /hs/
+     cp build/web/index.html build/web/404.html
+     ```
+   - **Penyempurnaan Tambahan agar 100% Bebas Kendala di Semua Browser:**
+     - Pastikan seluruh referensi aset di `web/index.html` (`favicon.png`, `icons/Icon-192.png`, `manifest.json`, `flutter_bootstrap.js`) bersifat relatif terhadap `<base href="/hs/">` (saat ini sudah relatif ✅) sehingga tetap termuat benar meskipun browser sedang membuka sub-path `/hs/beranda` atau `/hs/logistik`.
+     - Tambahkan pemulihan sesi Supabase (`restoreSession`) sebelum router mengevaluasi *Auth Guard* agar saat pengguna menekan `F5` di `/hs/keuangan`, sesi login tidak langsung terlempar ke `/hs/masuk` sebelum pengecekan sesi selesai.
+4. **Integrasi Scroll Anchor untuk Seksi Landing Page:**
+   - Rute `/hs/sejarah`, `/hs/visi-misi`, `/hs/produk`, dan `/hs/faq` tetap me-render `LandingPortalPage` tanpa duplikasi halaman, lalu memicu `Scrollable.ensureVisible(...)` ke `GlobalKey` seksi terkait dan memperbarui URL browser saat tab navigasi atas diklik.
+   - Saat pengguna menekan tombol *Masuk* / *Daftar* di top bar, URL langsung berubah ke `/hs/masuk` atau `/hs/daftar`; saat berpindah modul di `AdaptiveShell` atau `DynamicIslandBar`, URL langsung berubah ke `/hs/ringkasan`, `/hs/distribusi`, `/hs/logistik`, `/hs/keuangan`, `/hs/portal`, atau `/hs/pengaturan`.
+
+---
+
+### 12.4 Rekomendasi Profesional Tambahan (Opsional Jangka Menengah)
+
+Untuk tingkat korporasi (*Unilever-grade Web Architecture*), selain path routing `/hs/*`, ada 3 peningkatan lanjutan yang sangat disarankan setelah router aktif:
+1. **Custom Domain Korporasi (Menggantikan Prefix `/hs/`):** Jika suatu saat menggunakan domain resmi seperti `erp.rokokhs-aceh.id` atau `portal.rokokhs.id` (CNAME ke GitHub Pages / Cloudflare), seluruh path otomatis menjadi lebih bersih lagi: `/beranda`, `/masuk`, `/distribusi`, `/logistik`, `/keuangan` (cukup mengubah `--base-href /`).
+2. **Sub-Rute Detail Transaksi (Shareable Operational Links):** Mendukung path detail seperti `/hs/logistik/do/DO-LSM-2602` atau `/hs/keuangan/jurnal/JRN-2026-0001` untuk memudahkan verifikasi antar-divisi melalui link WhatsApp/email internal.
+3. **OpenGraph & Meta Tag SEO per Halaman Publik:** Menyediakan metadata `og:title`, `og:description`, dan `og:image` (logo resmi HS) agar saat tautan `/hs/beranda` atau `/hs/daftar` dibagikan di WhatsApp/Telegram, pratinjau kartu tautan tampil profesional.
+
+---
+
+### 12.5 Rencana Kerja Implementasi Router (`Fase 5B — URL Routing & Deep-Linking`)
+
+| Langkah | Target File | Deskripsi Pekerjaan | Kriteria Uji (*Acceptance*) |
+| :--- | :--- | :--- | :--- |
+| **1** | `lib/app/router/app_route_config.dart` | Definisi typed route (`/beranda`, `/sejarah`, `/visi-misi`, `/produk`, `/faq`, `/masuk`, `/daftar`, `/ringkasan`, `/distribusi`, `/logistik`, `/keuangan`, `/portal`, `/pengaturan`, `/404`) + helper `pageTitle` & `requiresAuth`. | Semua path valid terpetakan 1:1 dengan state controller. |
+| **2** | `lib/app/router/url_strategy_*.dart` | Conditional import untuk mengaktifkan `usePathUrlStrategy()` hanya pada target Web (`dart:js_interop` / `flutter_web_plugins`) tanpa mematahkan test VM atau build Android. | `flutter test` dan `flutter build web` lolos tanpa error platform. |
+| **3** | `lib/app/router/hs_router_delegate.dart` & `lib/main.dart` | Migrasikan `MaterialApp(home: ...)` ke `MaterialApp.router(...)` + `Title` dinamis + sinkronisasi scroll-anchor & Auth Guard (`?redirect=`). | Klik nav bar langsung mengubah URL `/hs/...`; tombol Back/Forward browser berfungsi normal. |
+| **4** | `lib/features/landing/landing_portal_page.dart` & `lib/core/widgets/adaptive_shell.dart` | Pastikan setiap klik menu atas, CTA, tab ERP, dan `DynamicIslandBar` memanggil navigasi rute resmi. | Tidak ada transisi halaman yang meninggalkan URL tertinggal di `/hs/`. |
+| **5** | `test/widget_test.dart` & `build/web` | Tambah *widget test* parsing & navigasi rute (public routes, auth guard redirect, module sync, 404 fallback) + uji `F5` refresh di sub-path GitHub Pages. | `flutter analyze` 0 isu, seluruh unit/widget test lulus, dan `https://nazarulqudritrkj.github.io/hs/beranda` terbuka mulus setelah deploy. |
+
+

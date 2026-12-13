@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/router/app_route_config.dart';
 import '../services/supabase_service.dart';
 
 /// Operational states for the top Dynamic Island navigation & activity capsule.
@@ -417,6 +418,10 @@ class AppUiController extends ChangeNotifier {
   bool _isAuthenticated;
   bool _viewingPublicLanding = false;
   AuthViewMode _authViewMode = AuthViewMode.none;
+  HsPublicSection _publicSection = HsPublicSection.hero;
+  int _scrollSectionNonce = 0;
+  String? _pendingRedirectPath;
+  String? _unknownRoutePath;
   UserSession? _currentUser;
   String? _accessToken;
   bool _isAuthBusy = false;
@@ -480,7 +485,28 @@ class AppUiController extends ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
   bool get viewingPublicLanding => _viewingPublicLanding;
   AuthViewMode get authViewMode => _authViewMode;
+  HsPublicSection get publicSection => _publicSection;
+  int get scrollSectionNonce => _scrollSectionNonce;
+  String? get pendingRedirectPath => _pendingRedirectPath;
+  String? get unknownRoutePath => _unknownRoutePath;
   UserSession? get currentUser => _currentUser;
+
+  /// Canonical URL route corresponding to the current UI state.
+  HsRoutePath get currentRoutePath {
+    if (_unknownRoutePath != null) {
+      return HsRoutePath.notFound(_unknownRoutePath!);
+    }
+    if (_authViewMode == AuthViewMode.login) {
+      return HsRoutePath.login(redirectPath: _pendingRedirectPath);
+    }
+    if (_authViewMode == AuthViewMode.register) {
+      return HsRoutePath.register(redirectPath: _pendingRedirectPath);
+    }
+    if (!_isAuthenticated || _viewingPublicLanding) {
+      return HsRoutePath.landing(_publicSection);
+    }
+    return HsRoutePath.erp(_activeModule);
+  }
   bool get isAuthBusy => _isAuthBusy;
   String? get authError => _authError;
 
@@ -565,26 +591,126 @@ class AppUiController extends ChangeNotifier {
     return _reducedMotionOverride ?? MediaQuery.disableAnimationsOf(context);
   }
 
-  void openAuth(AuthViewMode mode) {
+  void openAuth(AuthViewMode mode, {String? redirectPath}) {
     _authViewMode = mode;
     _viewingPublicLanding = false;
+    _unknownRoutePath = null;
+    if (redirectPath != null) {
+      _pendingRedirectPath = redirectPath;
+    }
     _authError = null;
     notifyListeners();
   }
 
   void closeAuth() {
     _authViewMode = AuthViewMode.none;
+    _unknownRoutePath = null;
     _authError = null;
+    notifyListeners();
+  }
+
+  void openLandingSection(HsPublicSection section) {
+    _publicSection = section;
+    _scrollSectionNonce++;
+    _viewingPublicLanding = true;
+    _authViewMode = AuthViewMode.none;
+    _unknownRoutePath = null;
+    if (_islandMode == DynamicIslandMode.expandedCommand) {
+      _islandMode = DynamicIslandMode.liveActivity;
+    }
     notifyListeners();
   }
 
   void showPublicLanding([bool show = true]) {
     _viewingPublicLanding = show;
     _authViewMode = AuthViewMode.none;
+    _unknownRoutePath = null;
+    if (show) {
+      _publicSection = HsPublicSection.hero;
+      _scrollSectionNonce++;
+    }
     if (_islandMode == DynamicIslandMode.expandedCommand) {
       _islandMode = DynamicIslandMode.liveActivity;
     }
     notifyListeners();
+  }
+
+  /// Synchronizes controller state from an incoming browser/deep-link [path].
+  ///
+  /// When [notify] is `false` (for example during initial router mounting in
+  /// `setInitialRoutePath`), updates fields cleanly without triggering
+  /// `notifyListeners()` mid-build.
+  void applyRoutePath(HsRoutePath path, {bool notify = true}) {
+    if (path.requiresAuth && !_isAuthenticated) {
+      _pendingRedirectPath = path.toUri().path;
+      _authViewMode = AuthViewMode.login;
+      _viewingPublicLanding = false;
+      _unknownRoutePath = null;
+      _authError = null;
+      if (notify) notifyListeners();
+      return;
+    }
+
+    if (path.isAuthRoute && _isAuthenticated) {
+      _activeModule = _consumeRedirectModule(fallback: _activeModule);
+      _authViewMode = AuthViewMode.none;
+      _viewingPublicLanding = false;
+      _unknownRoutePath = null;
+      _authError = null;
+      if (notify) notifyListeners();
+      return;
+    }
+
+    switch (path.kind) {
+      case HsRouteKind.landing:
+        _publicSection = path.landingSection;
+        _scrollSectionNonce++;
+        _viewingPublicLanding = _isAuthenticated;
+        _authViewMode = AuthViewMode.none;
+        _unknownRoutePath = null;
+        break;
+      case HsRouteKind.login:
+        _authViewMode = AuthViewMode.login;
+        _pendingRedirectPath = path.redirectPath;
+        _viewingPublicLanding = false;
+        _unknownRoutePath = null;
+        _authError = null;
+        break;
+      case HsRouteKind.register:
+        _authViewMode = AuthViewMode.register;
+        _pendingRedirectPath = path.redirectPath;
+        _viewingPublicLanding = false;
+        _unknownRoutePath = null;
+        _authError = null;
+        break;
+      case HsRouteKind.erpModule:
+        _activeModule = path.module ?? AppModule.dashboard;
+        _viewingPublicLanding = false;
+        _authViewMode = AuthViewMode.none;
+        _unknownRoutePath = null;
+        break;
+      case HsRouteKind.notFound:
+        _unknownRoutePath = path.unknownPath ?? '/404';
+        _authViewMode = AuthViewMode.none;
+        _viewingPublicLanding = false;
+        break;
+    }
+    if (_islandMode == DynamicIslandMode.expandedCommand) {
+      _islandMode = DynamicIslandMode.liveActivity;
+    }
+    if (notify) notifyListeners();
+  }
+
+  AppModule _consumeRedirectModule({AppModule fallback = AppModule.dashboard}) {
+    final target = _pendingRedirectPath;
+    _pendingRedirectPath = null;
+    if (target != null && target.isNotEmpty) {
+      final parsed = HsRoutePath.parse(Uri(path: target));
+      if (parsed.requiresAuth && parsed.module != null) {
+        return parsed.module!;
+      }
+    }
+    return fallback;
   }
 
   Future<bool> loginWithSupabase({
@@ -612,7 +738,8 @@ class AppUiController extends ChangeNotifier {
       _isAuthenticated = true;
       _viewingPublicLanding = false;
       _authViewMode = AuthViewMode.none;
-      _activeModule = AppModule.dashboard;
+      _unknownRoutePath = null;
+      _activeModule = _consumeRedirectModule();
       _isAuthBusy = false;
 
       await refreshOperationalData();
@@ -687,7 +814,8 @@ class AppUiController extends ChangeNotifier {
       _isAuthenticated = true;
       _viewingPublicLanding = false;
       _authViewMode = AuthViewMode.none;
-      _activeModule = AppModule.dashboard;
+      _unknownRoutePath = null;
+      _activeModule = _consumeRedirectModule();
       _isAuthBusy = false;
 
       await refreshOperationalData();
@@ -1407,8 +1535,9 @@ class AppUiController extends ChangeNotifier {
     _isAuthenticated = true;
     _viewingPublicLanding = false;
     _authViewMode = AuthViewMode.none;
+    _unknownRoutePath = null;
     _authError = null;
-    _activeModule = AppModule.dashboard;
+    _activeModule = _consumeRedirectModule();
     triggerFeedback(
       _language == AppLanguage.id
           ? 'Mode Preview Lokal: Selamat datang, $resolvedName'
@@ -1435,8 +1564,9 @@ class AppUiController extends ChangeNotifier {
     _isAuthenticated = true;
     _viewingPublicLanding = false;
     _authViewMode = AuthViewMode.none;
+    _unknownRoutePath = null;
     _authError = null;
-    _activeModule = AppModule.dashboard;
+    _activeModule = _consumeRedirectModule();
     triggerFeedback(
       _language == AppLanguage.id
           ? 'Registrasi Lokal berhasil! Akun $businessName aktif di $district'
@@ -1449,6 +1579,9 @@ class AppUiController extends ChangeNotifier {
     _isAuthenticated = false;
     _viewingPublicLanding = false;
     _authViewMode = AuthViewMode.none;
+    _publicSection = HsPublicSection.hero;
+    _pendingRedirectPath = null;
+    _unknownRoutePath = null;
     _currentUser = null;
     _accessToken = null;
     _authError = null;
@@ -1471,6 +1604,8 @@ class AppUiController extends ChangeNotifier {
   void selectModule(AppModule module) {
     _activeModule = module;
     _viewingPublicLanding = false;
+    _authViewMode = AuthViewMode.none;
+    _unknownRoutePath = null;
     if (_islandMode == DynamicIslandMode.expandedCommand) {
       _islandMode = DynamicIslandMode.liveActivity;
     }

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sistemkeuanganhs/app/l10n/app_strings.dart';
+import 'package:sistemkeuanganhs/app/router/app_route_config.dart';
+import 'package:sistemkeuanganhs/app/router/not_found_view.dart';
 import 'package:sistemkeuanganhs/app/theme/light_island_theme.dart';
 import 'package:sistemkeuanganhs/core/services/supabase_service.dart';
 import 'package:sistemkeuanganhs/core/state/app_ui_controller.dart';
@@ -699,6 +701,93 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'URL Router supports clean paths, Auth Guard redirects, and 404 fallback',
+    (tester) async {
+      // 1. Route parsing checks (with and without /hs/ base prefix)
+      expect(
+        HsRoutePath.parse(Uri.parse('/')).toUri().path,
+        '/beranda',
+      );
+      expect(
+        HsRoutePath.parse(Uri.parse('/hs/beranda')).toUri().path,
+        '/beranda',
+      );
+      expect(
+        HsRoutePath.parse(Uri.parse('/hs/sejarah')).landingSection,
+        HsPublicSection.history,
+      );
+      expect(
+        HsRoutePath.parse(Uri.parse('/keuangan')).module,
+        AppModule.finance,
+      );
+      expect(
+        HsRoutePath.parse(Uri.parse('/masuk?redirect=/logistik')).redirectPath,
+        '/logistik',
+      );
+      // Reject open-redirect attempts
+      expect(
+        HsRoutePath.parse(Uri.parse('/masuk?redirect=//evil.com')).redirectPath,
+        isNull,
+      );
+
+      // 2. Unauthenticated deep-link to protected route redirects to /masuk?redirect=/keuangan
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppUiController(ambientAnimationsEnabled: false);
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        SistemKeuanganHsApp(
+          controller: controller,
+          initialRoutePath: const HsRoutePath.erp(AppModule.finance),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AuthPage), findsOneWidget);
+      expect(controller.currentRoutePath.toUri().toString(),
+          '/masuk?redirect=%2Fkeuangan');
+
+      // Completing login navigates straight to redirected /keuangan module
+      controller.login(
+        emailOrPhone: 'keuangan@rokokhs-aceh.id',
+        roleTitle: 'Manajer Keuangan',
+      );
+      await tester.pumpAndSettle();
+      expect(controller.activeModule, AppModule.finance);
+      expect(controller.currentRoutePath.toUri().path, '/keuangan');
+
+      // 3. Switching ERP module or clicking public section updates canonical URL
+      controller.selectModule(AppModule.logistics);
+      await tester.pumpAndSettle();
+      expect(controller.currentRoutePath.toUri().path, '/logistik');
+
+      controller.openLandingSection(HsPublicSection.hero);
+      await tester.pumpAndSettle();
+      expect(find.byType(LandingPortalPage), findsOneWidget);
+      expect(controller.currentRoutePath.toUri().path, '/beranda');
+
+      // Clicking "Sejarah" on landing bar transitions URL to /sejarah
+      await tester.tap(find.text('Sejarah').first);
+      await tester.pumpAndSettle();
+      expect(controller.currentRoutePath.toUri().path, '/sejarah');
+
+      // 4. Unknown route renders NotFoundRouteView cleanly and recovers to /beranda
+      controller.applyRoutePath(const HsRoutePath.notFound('/jalur-tidak-ada'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundRouteView), findsOneWidget);
+
+      await tester.tap(find.text('Kembali ke Beranda'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LandingPortalPage), findsOneWidget);
+      expect(controller.currentRoutePath.toUri().path, '/beranda');
     },
   );
 }
