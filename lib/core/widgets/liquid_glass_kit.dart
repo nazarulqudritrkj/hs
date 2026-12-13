@@ -460,3 +460,246 @@ class _HighTechLivePulseState extends State<HighTechLivePulse>
     );
   }
 }
+
+/// 60 FPS scroll-linked card enter & exit transition wrapped in [RepaintBoundary].
+///
+/// Cards smoothly glide & fade in when entering from below the viewport and
+/// gently fade & drift upward when leaving past the top bar, without calling
+/// `setState()` or rebuilding the child widget during scroll frames.
+class ScrollMotionItem extends StatefulWidget {
+  const ScrollMotionItem({
+    super.key,
+    required this.child,
+    required this.scrollController,
+    this.reducedMotion = false,
+    this.isTopAnchor = false,
+  });
+
+  final Widget child;
+  final ScrollController scrollController;
+  final bool reducedMotion;
+  final bool isTopAnchor;
+
+  @override
+  State<ScrollMotionItem> createState() => _ScrollMotionItemState();
+}
+
+class _ScrollMotionItemState extends State<ScrollMotionItem> {
+  final GlobalKey _boxKey = GlobalKey();
+  final ValueNotifier<int> _layoutTick = ValueNotifier<int>(0);
+  late Listenable _mergedListenable;
+  bool _scheduledLayoutCheck = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _mergedListenable = Listenable.merge([
+      widget.scrollController,
+      _layoutTick,
+    ]);
+    _schedulePostFrameMeasure();
+  }
+
+  @override
+  void didUpdateWidget(covariant ScrollMotionItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      _mergedListenable = Listenable.merge([
+        widget.scrollController,
+        _layoutTick,
+      ]);
+    }
+    _schedulePostFrameMeasure();
+  }
+
+  void _schedulePostFrameMeasure() {
+    if (_scheduledLayoutCheck || widget.reducedMotion) return;
+    _scheduledLayoutCheck = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduledLayoutCheck = false;
+      if (mounted) {
+        _layoutTick.value++;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _layoutTick.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.reducedMotion) {
+      return KeyedSubtree(key: _boxKey, child: widget.child);
+    }
+
+    final viewportHeight = MediaQuery.sizeOf(context).height;
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _mergedListenable,
+        child: KeyedSubtree(key: _boxKey, child: widget.child),
+        builder: (context, child) {
+          final renderObject = _boxKey.currentContext?.findRenderObject();
+          if (renderObject is! RenderBox ||
+              !renderObject.attached ||
+              !renderObject.hasSize) {
+            return child!;
+          }
+
+          final topLeft = renderObject.localToGlobal(Offset.zero);
+          final top = topLeft.dy;
+          final height = renderObject.size.height;
+          final bottom = top + height;
+
+          // Smooth bottom entrance: starts softening as top approaches bottom edge.
+          final double enterLinear;
+          if (widget.isTopAnchor &&
+              (!widget.scrollController.hasClients ||
+                  widget.scrollController.offset < 12)) {
+            enterLinear = 1.0;
+          } else {
+            final enterStart = viewportHeight * 1.02;
+            final enterEnd = viewportHeight * 0.80;
+            enterLinear =
+                ((enterStart - top) / (enterStart - enterEnd)).clamp(0.0, 1.0);
+          }
+
+          // Smooth top exit: fades & drifts gently only once bottom crosses header.
+          const exitStart = 76.0;
+          const exitEnd = -24.0;
+          final exitLinear =
+              ((bottom - exitEnd) / (exitStart - exitEnd)).clamp(0.0, 1.0);
+
+          final enterEase = Curves.easeOutCubic.transform(enterLinear);
+          final exitEase = Curves.easeInOutCubic.transform(exitLinear);
+          final visibility = math.min(enterEase, exitEase);
+
+          final opacity = (0.14 + 0.86 * visibility).clamp(0.0, 1.0);
+          final dy = (1.0 - enterEase) * 24.0 - (1.0 - exitEase) * 16.0;
+          // Keep scale strictly 1.0 inside the active reading viewport so interactive
+          // buttons never shrink sub-pixel below WCAG 48dp touch guidelines.
+          final scale = enterEase >= 0.999 ? 1.0 : (0.974 + 0.026 * enterEase);
+
+          return Opacity(
+            opacity: opacity,
+            child: Transform.translate(
+              offset: Offset(0, dy),
+              child: scale == 1.0
+                  ? child
+                  : Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.topCenter,
+                      child: child,
+                    ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Gentle luxury metallic-crimson shimmer sweep for large corporate headlines,
+/// isolated inside [RepaintBoundary] and maintaining high WCAG text contrast.
+class ShimmerHeadlineText extends StatefulWidget {
+  const ShimmerHeadlineText({
+    super.key,
+    required this.text,
+    required this.style,
+    this.animate = true,
+    this.textAlign,
+    this.duration = const Duration(milliseconds: 4200),
+  });
+
+  final String text;
+  final TextStyle style;
+  final bool animate;
+  final TextAlign? textAlign;
+  final Duration duration;
+
+  @override
+  State<ShimmerHeadlineText> createState() => _ShimmerHeadlineTextState();
+}
+
+class _ShimmerHeadlineTextState extends State<ShimmerHeadlineText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shimmerController;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    );
+    if (widget.animate) {
+      _shimmerController.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ShimmerHeadlineText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate && !_shimmerController.isAnimating) {
+      _shimmerController.repeat();
+    } else if (!widget.animate && _shimmerController.isAnimating) {
+      _shimmerController.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _shimmerController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textWidget = Text(
+      widget.text,
+      textAlign: widget.textAlign,
+      style: widget.style,
+    );
+
+    if (!widget.animate) {
+      return textWidget;
+    }
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _shimmerController,
+        child: textWidget,
+        builder: (context, child) {
+          // Smooth pause at rest before sweeping across softly.
+          final raw = _shimmerController.value;
+          final sweep = Curves.easeInOutSine.transform(raw);
+          final slide = -1.6 + 3.2 * sweep;
+
+          return ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) {
+              return LinearGradient(
+                begin: Alignment(slide - 0.85, -0.35),
+                end: Alignment(slide + 0.85, 0.35),
+                colors: const [
+                  LightIslandColors.textPrimary,
+                  Color(0xFF1E293B),
+                  LightIslandColors.brandCrimson,
+                  Color(0xFFE11D48),
+                  LightIslandColors.brandCrimson,
+                  Color(0xFF1E293B),
+                  LightIslandColors.textPrimary,
+                ],
+                stops: const [0.0, 0.28, 0.43, 0.50, 0.57, 0.72, 1.0],
+              ).createShader(bounds);
+            },
+            child: child,
+          );
+        },
+      ),
+    );
+  }
+}

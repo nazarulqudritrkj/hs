@@ -85,10 +85,10 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     if (_mobileMenuOpen && mounted) {
       setState(() => _mobileMenuOpen = false);
     }
+    final reducedMotion = widget.controller.effectiveReducedMotion(context);
+    final duration =
+        reducedMotion ? Duration.zero : const Duration(milliseconds: 560);
     if (section == HsPublicSection.hero) {
-      final reducedMotion = widget.controller.effectiveReducedMotion(context);
-      final duration =
-          reducedMotion ? Duration.zero : const Duration(milliseconds: 380);
       if (!_scrollController.hasClients) return;
       if (duration == Duration.zero) {
         _scrollController.jumpTo(0);
@@ -96,7 +96,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
         await _scrollController.animateTo(
           0,
           duration: duration,
-          curve: Curves.easeOutCubic,
+          curve: Curves.easeInOutCubicEmphasized,
         );
       }
       return;
@@ -135,7 +135,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     }
     final reducedMotion = widget.controller.effectiveReducedMotion(context);
     final duration =
-        reducedMotion ? Duration.zero : const Duration(milliseconds: 420);
+        reducedMotion ? Duration.zero : const Duration(milliseconds: 560);
 
     if (key.currentContext == null && _scrollController.hasClients) {
       final target =
@@ -146,7 +146,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
         await _scrollController.animateTo(
           target,
           duration: duration,
-          curve: Curves.easeOutCubic,
+          curve: Curves.easeInOutCubicEmphasized,
         );
       }
     }
@@ -156,7 +156,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     await Scrollable.ensureVisible(
       ctx,
       duration: duration,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeInOutCubicEmphasized,
       alignment: 0.04,
     );
   }
@@ -185,6 +185,9 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                   top: bp == DeviceBreakpoint.compact ? 76 : 84,
                   child: CustomScrollView(
                     controller: _scrollController,
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
                     slivers: [
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(
@@ -196,13 +199,19 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                         sliver: SliverList.list(
                           children: [
                             CenteredConstrainedContainer(
-                              child: AnimatedGlassEntrance(
+                              child: ScrollMotionItem(
+                                scrollController: _scrollController,
                                 reducedMotion: reducedMotion,
-                                child: _buildHeroIsland(
-                                  context,
-                                  controller,
-                                  bp,
-                                  isId,
+                                isTopAnchor: true,
+                                child: AnimatedGlassEntrance(
+                                  reducedMotion: reducedMotion,
+                                  child: _buildHeroIsland(
+                                    context,
+                                    controller,
+                                    bp,
+                                    isId,
+                                    animateAmbient,
+                                  ),
                                 ),
                               ),
                             ),
@@ -214,6 +223,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   context,
                                   controller,
                                   isId,
+                                  reducedMotion,
+                                  animateAmbient,
                                 ),
                               ),
                             ),
@@ -225,6 +236,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   context,
                                   controller,
                                   isId,
+                                  reducedMotion,
                                 ),
                               ),
                             ),
@@ -232,10 +244,15 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                             CenteredConstrainedContainer(
                               child: KeyedSubtree(
                                 key: _productsKey,
-                                child: _buildProductsAndCoverageSection(
-                                  context,
-                                  controller,
-                                  isId,
+                                child: ScrollMotionItem(
+                                  scrollController: _scrollController,
+                                  reducedMotion: reducedMotion,
+                                  child: _buildProductsAndCoverageSection(
+                                    context,
+                                    controller,
+                                    isId,
+                                    animateAmbient,
+                                  ),
                                 ),
                               ),
                             ),
@@ -247,15 +264,21 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                                   context,
                                   controller,
                                   isId,
+                                  reducedMotion,
+                                  animateAmbient,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 22),
                             CenteredConstrainedContainer(
-                              child: _buildFooterIsland(
-                                context,
-                                controller,
-                                isId,
+                              child: ScrollMotionItem(
+                                scrollController: _scrollController,
+                                reducedMotion: reducedMotion,
+                                child: _buildFooterIsland(
+                                  context,
+                                  controller,
+                                  isId,
+                                ),
                               ),
                             ),
                           ],
@@ -663,6 +686,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     AppUiController controller,
     DeviceBreakpoint bp,
     bool isId,
+    bool animateAmbient,
   ) {
     final isWideOrDesktop =
         bp == DeviceBreakpoint.expanded || bp == DeviceBreakpoint.wide;
@@ -800,11 +824,14 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
           ),
         ),
         const SizedBox(height: 18),
-        Text(
-          isId
+        ShimmerHeadlineText(
+          animate: animateAmbient,
+          text: isId
               ? 'Berani Kita Beda.\nKualitas Pilihan, Distribusi Terpercaya.'
               : 'Berani Kita Beda.\nCrafted Quality, Trusted Distribution.',
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          style: (Theme.of(context).textTheme.headlineMedium ??
+                  const TextStyle())
+              .copyWith(
             fontSize: isWideOrDesktop ? 36 : (isCompact ? 25 : 30),
             height: 1.15,
             letterSpacing: isWideOrDesktop ? -0.9 : -0.55,
@@ -915,6 +942,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     BuildContext context,
     AppUiController controller,
     bool isId,
+    bool reducedMotion,
+    bool animateAmbient,
   ) {
     final milestones = isId
         ? const [
@@ -981,31 +1010,43 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StatusPill(
-                label: isId ? 'Sejarah & Rekam Jejak' : 'Brand Heritage & History',
-                tone: StatusTone.info,
-                icon: Icons.history_edu_rounded,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                isId
-                    ? 'Perjalanan & Evolusi Rokok HS di Provinsi Aceh'
-                    : 'Journey & Evolution of Rokok HS in Aceh Province',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                isId
-                    ? 'Dari tradisi racikan berkualitas hingga jaringan distribusi digital berbasis teknologi di Kota Lhokseumawe.'
-                    : 'From heritage craftsmanship to a technology-driven integrated distribution network in Lhokseumawe.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
+        ScrollMotionItem(
+          scrollController: _scrollController,
+          reducedMotion: reducedMotion,
+          child: LightIslandCard(
+            highContrast: controller.highContrastBorders,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusPill(
+                  label: isId
+                      ? 'Sejarah & Rekam Jejak'
+                      : 'Brand Heritage & History',
+                  tone: StatusTone.info,
+                  icon: Icons.history_edu_rounded,
+                ),
+                const SizedBox(height: 10),
+                ShimmerHeadlineText(
+                  animate: animateAmbient,
+                  duration: const Duration(milliseconds: 5000),
+                  text: isId
+                      ? 'Perjalanan & Evolusi Rokok HS di Provinsi Aceh'
+                      : 'Journey & Evolution of Rokok HS in Aceh Province',
+                  style: Theme.of(context).textTheme.headlineSmall ??
+                      const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isId
+                      ? 'Dari tradisi racikan berkualitas hingga jaringan distribusi digital berbasis teknologi di Kota Lhokseumawe.'
+                      : 'From heritage craftsmanship to a technology-driven integrated distribution network in Lhokseumawe.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -1013,18 +1054,22 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
           maxColumns: 2,
           children: [
             for (final m in milestones)
-              LightIslandCard(
-                highContrast: controller.highContrastBorders,
-                interactiveHover: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    StatusPill(label: m.$1, tone: m.$5, icon: m.$4),
-                    const SizedBox(height: 12),
-                    Text(m.$2, style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 8),
-                    Text(m.$3, style: Theme.of(context).textTheme.bodyMedium),
-                  ],
+              ScrollMotionItem(
+                scrollController: _scrollController,
+                reducedMotion: reducedMotion,
+                child: LightIslandCard(
+                  highContrast: controller.highContrastBorders,
+                  interactiveHover: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      StatusPill(label: m.$1, tone: m.$5, icon: m.$4),
+                      const SizedBox(height: 12),
+                      Text(m.$2, style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 8),
+                      Text(m.$3, style: Theme.of(context).textTheme.bodyMedium),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -1037,92 +1082,105 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     BuildContext context,
     AppUiController controller,
     bool isId,
+    bool reducedMotion,
   ) {
     return ResponsiveIslandGrid(
       maxColumns: 3,
       children: [
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          interactiveHover: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const StatusPill(
-                label: 'Visi',
-                tone: StatusTone.info,
-                icon: Icons.visibility_rounded,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isId
-                    ? 'Distributor Terpercaya & Terintegrasi di Aceh'
-                    : 'Trusted Integrated Distributor in Aceh',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isId
-                    ? 'Menjadi poros distribusi dan tata kelola keuangan produk Rokok HS yang paling andal, transparan, dan adaptif di Kota Lhokseumawe serta wilayah Aceh sekitarnya.'
-                    : 'To become the most reliable, transparent, and adaptive distribution and financial governance hub for Rokok HS in Lhokseumawe and surrounding Aceh regions.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
+        ScrollMotionItem(
+          scrollController: _scrollController,
+          reducedMotion: reducedMotion,
+          child: LightIslandCard(
+            highContrast: controller.highContrastBorders,
+            interactiveHover: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const StatusPill(
+                  label: 'Visi',
+                  tone: StatusTone.info,
+                  icon: Icons.visibility_rounded,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isId
+                      ? 'Distributor Terpercaya & Terintegrasi di Aceh'
+                      : 'Trusted Integrated Distributor in Aceh',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isId
+                      ? 'Menjadi poros distribusi dan tata kelola keuangan produk Rokok HS yang paling andal, transparan, dan adaptif di Kota Lhokseumawe serta wilayah Aceh sekitarnya.'
+                      : 'To become the most reliable, transparent, and adaptive distribution and financial governance hub for Rokok HS in Lhokseumawe and surrounding Aceh regions.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
         ),
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          interactiveHover: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StatusPill(
-                label: isId ? 'Misi Operasional' : 'Operational Mission',
-                tone: StatusTone.success,
-                icon: Icons.flag_rounded,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isId
-                    ? 'Ketepatan Rute, Stok & Pembukuan'
-                    : 'Route, Inventory & Ledger Precision',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isId
-                    ? 'Menjamin ketersediaan produk resmi berpita cukai, memberdayakan agen/outlet lokal dengan syarat kemitraan yang sehat, dan menjaga akurasi arus kas real-time.'
-                    : 'Guarantee excise-compliant availability, empower local outlets with healthy credit terms, and maintain real-time cash flow accuracy.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
+        ScrollMotionItem(
+          scrollController: _scrollController,
+          reducedMotion: reducedMotion,
+          child: LightIslandCard(
+            highContrast: controller.highContrastBorders,
+            interactiveHover: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusPill(
+                  label: isId ? 'Misi Operasional' : 'Operational Mission',
+                  tone: StatusTone.success,
+                  icon: Icons.flag_rounded,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isId
+                      ? 'Ketepatan Rute, Stok & Pembukuan'
+                      : 'Route, Inventory & Ledger Precision',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isId
+                      ? 'Menjamin ketersediaan produk resmi berpita cukai, memberdayakan agen/outlet lokal dengan syarat kemitraan yang sehat, dan menjaga akurasi arus kas real-time.'
+                      : 'Guarantee excise-compliant availability, empower local outlets with healthy credit terms, and maintain real-time cash flow accuracy.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
         ),
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          interactiveHover: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StatusPill(
-                label: isId ? 'Nilai Tata Kelola' : 'Governance Values',
-                tone: StatusTone.warning,
-                icon: Icons.shield_rounded,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isId
-                    ? 'Kepatuhan, Aksesibilitas & Keamanan'
-                    : 'Compliance, Accessibility & Security',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isId
-                    ? 'Mematuhi regulasi cukai Indonesia, mendukung sistem perbankan syariah Aceh, serta menghadirkan antarmuka inklusif bagi seluruh tim kantor hingga kurir lapangan.'
-                    : 'Comply with Indonesian excise laws, support Aceh Sharia banking workflows, and deliver inclusive UX from head office to field couriers.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
+        ScrollMotionItem(
+          scrollController: _scrollController,
+          reducedMotion: reducedMotion,
+          child: LightIslandCard(
+            highContrast: controller.highContrastBorders,
+            interactiveHover: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusPill(
+                  label: isId ? 'Nilai Tata Kelola' : 'Governance Values',
+                  tone: StatusTone.warning,
+                  icon: Icons.shield_rounded,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isId
+                      ? 'Kepatuhan, Aksesibilitas & Keamanan'
+                      : 'Compliance, Accessibility & Security',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isId
+                      ? 'Mematuhi regulasi cukai Indonesia, mendukung sistem perbankan syariah Aceh, serta menghadirkan antarmuka inklusif bagi seluruh tim kantor hingga kurir lapangan.'
+                      : 'Comply with Indonesian excise laws, support Aceh Sharia banking workflows, and deliver inclusive UX from head office to field couriers.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -1133,6 +1191,7 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     BuildContext context,
     AppUiController controller,
     bool isId,
+    bool animateAmbient,
   ) {
     final products = const [
       (
@@ -1169,11 +1228,17 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    isId
+                  ShimmerHeadlineText(
+                    animate: animateAmbient,
+                    duration: const Duration(milliseconds: 5200),
+                    text: isId
                         ? 'Etalase Varian Resmi & Jaringan Lhokseumawe'
                         : 'Official Product Showcase & Lhokseumawe Network',
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: Theme.of(context).textTheme.headlineSmall ??
+                        const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                        ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -1306,6 +1371,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     BuildContext context,
     AppUiController controller,
     bool isId,
+    bool reducedMotion,
+    bool animateAmbient,
   ) {
     final faqs = isId
         ? const [
@@ -1348,65 +1415,84 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
     return ResponsiveIslandGrid(
       maxColumns: 2,
       children: [
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isId
-                    ? 'Pertanyaan Umum (FAQ)'
-                    : 'Frequently Asked Questions',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 10),
-              for (final item in faqs)
-                Theme(
-                  data: Theme.of(context).copyWith(
-                    dividerColor: Colors.transparent,
-                  ),
-                  child: ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.only(bottom: 12),
-                    title: Text(
-                      item.$1,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+        ScrollMotionItem(
+          scrollController: _scrollController,
+          reducedMotion: reducedMotion,
+          child: LightIslandCard(
+            highContrast: controller.highContrastBorders,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerHeadlineText(
+                  animate: animateAmbient,
+                  duration: const Duration(milliseconds: 5400),
+                  text: isId
+                      ? 'Pertanyaan Umum (FAQ)'
+                      : 'Frequently Asked Questions',
+                  style: Theme.of(context).textTheme.titleLarge ??
+                      const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                       ),
+                ),
+                const SizedBox(height: 10),
+                for (final item in faqs)
+                  Theme(
+                    data: Theme.of(context).copyWith(
+                      dividerColor: Colors.transparent,
                     ),
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          item.$2,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                    child: ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: const EdgeInsets.only(bottom: 12),
+                      title: Text(
+                        item.$1,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
-                    ],
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            item.$2,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
-        LightIslandCard(
-          highContrast: controller.highContrastBorders,
-          interactiveHover: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StatusPill(
-                label: isId
-                    ? 'Kantor & Gudang Distribusi'
-                    : 'Distribution Office & Warehouse',
-                tone: StatusTone.info,
-                icon: Icons.business_rounded,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Cabang Resmi Rokok HS Kota Lhokseumawe',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+        ScrollMotionItem(
+          scrollController: _scrollController,
+          reducedMotion: reducedMotion,
+          child: LightIslandCard(
+            highContrast: controller.highContrastBorders,
+            interactiveHover: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusPill(
+                  label: isId
+                      ? 'Kantor & Gudang Distribusi'
+                      : 'Distribution Office & Warehouse',
+                  tone: StatusTone.info,
+                  icon: Icons.business_rounded,
+                ),
+                const SizedBox(height: 12),
+                ShimmerHeadlineText(
+                  animate: animateAmbient,
+                  duration: const Duration(milliseconds: 5600),
+                  text: 'Cabang Resmi Rokok HS Kota Lhokseumawe',
+                  style: Theme.of(context).textTheme.titleLarge ??
+                      const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
               const SizedBox(height: 10),
               const _ContactRow(
                 icon: Icons.location_city_rounded,
@@ -1448,7 +1534,8 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                   ),
                 ],
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

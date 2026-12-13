@@ -184,9 +184,17 @@ void main() {
       );
 
       expect(find.byType(LiquidGlassBackground), findsOneWidget);
+      expect(find.byType(ScrollMotionItem), findsWidgets);
+      expect(find.byType(ShimmerHeadlineText), findsWidgets);
       expect(find.byType(HsHeroBrandArtwork), findsOneWidget);
       expect(find.text('BERANI KITA BEDA'), findsOneWidget);
       expect(find.text('Karakter & Mutu Terjaga'), findsOneWidget);
+
+      // Verify smooth scroll-linked card enter/exit motion without layout errors
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -480));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 260));
+      await tester.pump(const Duration(milliseconds: 250));
 
       // Technical telemetry & internal ERP jargon stay out of public landing
       expect(find.text('Pratinjau Digital Live'), findsNothing);
