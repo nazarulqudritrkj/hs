@@ -5,6 +5,7 @@ import '../../core/responsive/responsive_layout.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/state/app_ui_controller.dart';
 import '../../core/widgets/accessible_data_table.dart';
+import '../../core/widgets/hs_brand_logo.dart';
 import '../../core/widgets/light_island_card.dart';
 import '../../core/widgets/liquid_glass_kit.dart';
 import '../../core/widgets/loading_skeleton.dart';
@@ -52,6 +53,7 @@ class DashboardView extends StatelessWidget {
                           runSpacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            const HsBrandLogo(size: 32, borderRadius: 9),
                             HighTechLivePulse(
                               animate: controller.ambientAnimationsEnabled &&
                                   !controller.effectiveReducedMotion(context),

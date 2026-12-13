@@ -57,6 +57,7 @@ flutter:
 
   assets:
     - lib/images/hs berani beda.jpg
+    - lib/images/hs_logo_icon.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

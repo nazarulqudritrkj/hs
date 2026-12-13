@@ -349,11 +349,12 @@ Dengan selesainya **Versi Final Terintegrasi (Fase 1–5 + Database All-in-One +
 - **Publishable Key (Client-Safe):** Dikonfigurasi di `lib/core/config/supabase_config.dart` untuk Flutter Web dan tunduk pada kebijakan **Row-Level Security (RLS)** PostgreSQL.
 - **Secret Key (`SUPABASE_SECRET_KEY`):** **Dilarang keras** dimasukkan ke kode sumber frontend (`lib/`) atau di-commit ke Git. Hanya digunakan melalui *environment variable* saat menjalankan skrip administrasi sisi server (`scripts/provision_dummy_users.ps1`) atau *Edge Functions*. Disarankan melakukan rotasi Secret Key di dashboard Supabase apabila kunci pernah dibagikan melalui log/percakapan.
 
-### 11.4 Cara Menjalankan Skema Database All-in-One & Skrip Akun Dummy
+### 11.4 Cara Menjalankan Skema Database All-in-One & Seed Akun Dummy
 
 1. **Jalankan 1 File SQL Terpadu di Supabase SQL Editor:**
-   Salin seluruh isi `supabase/migrations/001_rokok_hs_final_all_in_one.sql` ke **Supabase Dashboard → SQL Editor → New Query**, lalu klik **Run**. File tunggal ini otomatis menyiapkan seluruh tabel (Distribusi, Logistik, Keuangan), RLS, trigger profil, *bucket* `pod-photos`, serta seluruh data dummy percobaan Kota Lhokseumawe.
-2. **Jalankan Skrip Pembuatan 6 Akun Dummy via PowerShell:**
+   Salin seluruh isi `supabase/migrations/001_rokok_hs_final_all_in_one.sql` ke **Supabase Dashboard → SQL Editor → New Query**, lalu klik **Run**. File tunggal ini otomatis menyiapkan seluruh tabel (Distribusi, Logistik, Keuangan), RLS, trigger profil, *bucket* `pod-photos`, seluruh data dummy operasional Kota Lhokseumawe, **serta Bagian 8 yang langsung membuat/memperbarui 6 akun dummy terkonfirmasi (`auth.users`, `auth.identities`, dan `public.profiles`)** sehingga akun dummy dapat langsung dipakai login tanpa perlu langkah terpisah.
+2. **(Opsional via CLI) Skrip Provisioning Akun Dummy PowerShell:**
+   Apabila Anda ingin mem-provision atau mereset 6 akun dummy melalui Supabase Admin Auth API dari terminal lokal:
    ```powershell
    $env:SUPABASE_URL = "https://vliiessqhibopoxhweff.supabase.co"
    $env:SUPABASE_SECRET_KEY = "<SECRET_KEY_ANDA>"

@@ -238,7 +238,9 @@ class _AuthPageState extends State<AuthPage> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              const HsBrandLogo(size: 34, borderRadius: 10),
               HighTechLivePulse(
                 animate: animateAmbient,
                 label: 'ZERO-TRUST RBAC',
@@ -476,6 +478,18 @@ class _AuthPageState extends State<AuthPage> {
                       fontSize: 13,
                     ),
                   ),
+                  if (controller.authError!.toLowerCase().contains('invalid')) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      isId
+                          ? 'Tips: Pastikan script SQL terbaru (bagian 8 seed auth.users) sudah dijalankan di Supabase SQL Editor, atau gunakan Mode Preview Lokal.'
+                          : 'Tip: Run the latest all-in-one SQL script (Section 8) in Supabase SQL Editor, or use Local Preview Mode.',
+                      style: const TextStyle(
+                        color: LightIslandColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () {
@@ -801,6 +815,18 @@ class _AuthPageState extends State<AuthPage> {
                       fontSize: 13,
                     ),
                   ),
+                  if (controller.authError!.toLowerCase().contains('invalid')) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      isId
+                          ? 'Tips: Pastikan script SQL terbaru (bagian 8 seed auth.users) sudah dijalankan di Supabase SQL Editor, atau gunakan Mode Preview Lokal.'
+                          : 'Tip: Run the latest all-in-one SQL script (Section 8) in Supabase SQL Editor, or use Local Preview Mode.',
+                      style: const TextStyle(
+                        color: LightIslandColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () {

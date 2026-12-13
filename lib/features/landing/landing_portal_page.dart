@@ -1249,7 +1249,18 @@ class _LandingPortalPageState extends State<LandingPortalPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        StatusPill(label: p.$4, tone: StatusTone.success),
+                        Row(
+                          children: [
+                            const HsBrandLogo(size: 34, borderRadius: 9),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: StatusPill(
+                                label: p.$4,
+                                tone: StatusTone.success,
+                              ),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 10),
                         Text(p.$1, style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 4),

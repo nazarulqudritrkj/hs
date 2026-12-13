@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../app/theme/light_island_theme.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/state/app_ui_controller.dart';
+import '../../core/widgets/hs_brand_logo.dart';
 import '../../core/widgets/light_island_card.dart';
 
 /// Public Branding Portal for Rokok HS Aceh - Kota Lhokseumawe,
@@ -157,19 +157,7 @@ class _BrandingPortalViewState extends State<BrandingPortalView> {
                     SubIslandTile(
                       child: Row(
                         children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: LightIslandColors.brandCrimsonSoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.verified_rounded,
-                              color: LightIslandColors.brandCrimson,
-                            ),
-                          ),
+                          const HsBrandLogo(size: 40, borderRadius: 10),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(

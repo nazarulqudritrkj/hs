@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/light_island_theme.dart';
 
-/// Asset path for the official Rokok HS "Berani Kita Beda" artwork.
+/// Asset paths for the official Rokok HS branding graphics.
 const String kHsBrandImageAsset = 'lib/images/hs berani beda.jpg';
+const String kHsLogoIconAsset = 'lib/images/hs_logo_icon.png';
 
-/// Compact icon logo using the HS emblem from [kHsBrandImageAsset] with
-/// `cacheWidth`/`cacheHeight` decoding optimization and crisp crimson fallback.
+/// Compact icon logo displaying the cropped 3D HS emblem ([kHsLogoIconAsset])
+/// with bounded memory decoding (`cacheWidth`/`cacheHeight`).
 class HsBrandLogo extends StatelessWidget {
   const HsBrandLogo({
     super.key,
     this.size = 36,
-    this.borderRadius = 999,
+    this.borderRadius = 10,
   });
 
   final double size;
@@ -18,31 +19,29 @@ class HsBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final decodePx = (size * 2.5).round().clamp(64, 160);
+    final decodePx = (size * 2.5).round().clamp(64, 192);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: LightIslandColors.brandCrimson,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: LightIslandColors.border),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
-        child: Transform.scale(
-          scale: 1.55,
-          alignment: const Alignment(0.0, -0.22),
-          child: Image.asset(
-            kHsBrandImageAsset,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            alignment: const Alignment(0.0, -0.22),
-            cacheWidth: decodePx,
-            cacheHeight: decodePx,
-            filterQuality: FilterQuality.medium,
-            semanticLabel: 'Logo Rokok HS',
-            errorBuilder: (context, _, _) => Center(
+        child: Image.asset(
+          kHsLogoIconAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          cacheWidth: decodePx,
+          cacheHeight: decodePx,
+          filterQuality: FilterQuality.medium,
+          semanticLabel: 'Logo Rokok HS',
+          errorBuilder: (context, _, _) => DecoratedBox(
+            decoration: const BoxDecoration(color: LightIslandColors.brandCrimson),
+            child: Center(
               child: Text(
                 'HS',
                 style: TextStyle(

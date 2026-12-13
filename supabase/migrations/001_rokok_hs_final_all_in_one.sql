@@ -450,3 +450,130 @@ cross join (
 ) as v(account_code, debit_idr, credit_idr)
 where j.reference_no = 'JRN-2026-0002'
   and not exists (select 1 from public.journal_lines jl where jl.journal_id = j.id);
+
+-- ----------------------------------------------------------------------------
+-- 8. SEED 6 AKUN DUMMY PERCOBAAN LANGSUNG KE SUPABASE AUTH & PROFILES
+-- Password standar seluruh akun dummy: HS@Lhokseumawe2026!
+-- ----------------------------------------------------------------------------
+do $$
+declare
+  v_user record;
+  v_uid uuid;
+  v_pw_hash text;
+begin
+  perform set_config('search_path', 'public, extensions, auth', true);
+  v_pw_hash := crypt('HS@Lhokseumawe2026!', gen_salt('bf'));
+
+  for v_user in
+    select * from (values
+      ('owner@rokokhs-aceh.id',     'Teuku Faisal',   'Kantor Cabang Utama Rokok HS',  'owner',            'Owner / Direktur', 'Banda Sakti',  '081265000001'),
+      ('keuangan@rokokhs-aceh.id',  'Cut Nyak Dhien', 'Divisi Keuangan & Akuntansi HS', 'manajer_keuangan', 'Manajer Keuangan', 'Banda Sakti',  '081265000002'),
+      ('gudang@rokokhs-aceh.id',    'Bang Rasyid',    'Gudang Induk Lhokseumawe',       'admin_gudang',     'Admin Gudang',     'Muara Satu',   '081265000003'),
+      ('sales.lsm@rokokhs-aceh.id', 'Rahmat Saputra', 'Tim Sales Kanvas Lhokseumawe',   'sales_kanvas',     'Sales Kanvas',     'Muara Dua',    '081265000004'),
+      ('driver.hs@rokokhs-aceh.id', 'M. Iqbal',       'Armada Logistik BL-8821-HS',     'driver_logistik',  'Driver Logistik',  'Blang Mangat', '081265000005'),
+      ('agen.pase@toko.id',         'H. Sulaiman',    'UD Sejahtera Mandiri',           'mitra_agen',       'Mitra Agen',       'Banda Sakti',  '081265000006')
+    ) as t(email, full_name, business_name, role_code, role_title, district, phone)
+  loop
+    select id into v_uid from auth.users where email = v_user.email limit 1;
+
+    if v_uid is null then
+      v_uid := gen_random_uuid();
+      insert into auth.users (
+        instance_id,
+        id,
+        aud,
+        role,
+        email,
+        encrypted_password,
+        email_confirmed_at,
+        confirmation_token,
+        recovery_token,
+        email_change_token_new,
+        email_change,
+        raw_app_meta_data,
+        raw_user_meta_data,
+        is_super_admin,
+        created_at,
+        updated_at
+      ) values (
+        '00000000-0000-0000-0000-000000000000',
+        v_uid,
+        'authenticated',
+        'authenticated',
+        v_user.email,
+        v_pw_hash,
+        now(),
+        '',
+        '',
+        '',
+        '',
+        '{"provider":"email","providers":["email"]}'::jsonb,
+        jsonb_build_object(
+          'full_name', v_user.full_name,
+          'business_name', v_user.business_name,
+          'role_code', v_user.role_code,
+          'role_title', v_user.role_title,
+          'district', v_user.district,
+          'phone', v_user.phone
+        ),
+        false,
+        now(),
+        now()
+      );
+    else
+      update auth.users
+      set encrypted_password = v_pw_hash,
+          email_confirmed_at = coalesce(email_confirmed_at, now()),
+          confirmation_token = coalesce(confirmation_token, ''),
+          recovery_token = coalesce(recovery_token, ''),
+          email_change_token_new = coalesce(email_change_token_new, ''),
+          email_change = coalesce(email_change, ''),
+          updated_at = now()
+      where id = v_uid;
+    end if;
+
+    insert into auth.identities (
+      id,
+      user_id,
+      provider_id,
+      identity_data,
+      provider,
+      last_sign_in_at,
+      created_at,
+      updated_at
+    )
+    select
+      gen_random_uuid(),
+      v_uid,
+      v_uid::text,
+      jsonb_build_object(
+        'sub', v_uid::text,
+        'email', v_user.email,
+        'email_verified', true,
+        'phone_verified', false
+      ),
+      'email',
+      now(),
+      now(),
+      now()
+    where not exists (
+      select 1 from auth.identities i
+      where i.user_id = v_uid and i.provider = 'email'
+    );
+
+    insert into public.profiles (
+      id, email, full_name, business_name, role_code, role_title, district, phone
+    ) values (
+      v_uid, v_user.email, v_user.full_name, v_user.business_name,
+      v_user.role_code, v_user.role_title, v_user.district, v_user.phone
+    )
+    on conflict (id) do update set
+      full_name = excluded.full_name,
+      business_name = excluded.business_name,
+      role_code = excluded.role_code,
+      role_title = excluded.role_title,
+      district = excluded.district,
+      phone = excluded.phone,
+      updated_at = now();
+  end loop;
+end $$;
